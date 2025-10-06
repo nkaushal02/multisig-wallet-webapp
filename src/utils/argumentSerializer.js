@@ -45,9 +45,7 @@ export class ArgumentSerializer {
             // Already serialized (Uint8Array)? But NOT a regular array!
             if ((arg instanceof Uint8Array) ||
                 (typeof arg === 'object' && arg !== null && '0' in arg && !Array.isArray(arg))) {
-                console.log(`  -> Already serialized, converting to Uint8Array`);
                 const converted = arg instanceof Uint8Array ? arg : Uint8Array.from(Object.values(arg));
-                console.log(`  -> Result length:`, converted.length);
                 return converted;
             }
 
@@ -107,7 +105,6 @@ export class ArgumentSerializer {
                                         // Auto-detect
                     if (Array.isArray(arg) && arg.length > 0 && typeof arg[0] === 'string' && arg[0].startsWith('0x')) {
                         const uint8Arrays = arg.map(addr => {
-                            console.log(`🔧 Auto-detect processing address: ${addr}`);
                             return new HexString(addr).toUint8Array();
                         });
                         const length = BCS.bcsSerializeUint64(BigInt(uint8Arrays.length));
@@ -122,7 +119,6 @@ export class ArgumentSerializer {
                         return result;
                     }
                     if (typeof arg === 'string' && arg.startsWith('0x')) {
-                        console.log(`🔧 Auto-detect processing single address: ${arg}`);
                         return new HexString(arg).toUint8Array();
                     }
                     if (typeof arg === 'number' || typeof arg === 'bigint') {

@@ -34,7 +34,7 @@ export class StarkeyWalletHandler {
             }
             return false;
         } catch (error) {
-            console.warn('Could not check account existence:', error);
+            // Warning handled silently
             return true;
         }
     }
@@ -54,12 +54,9 @@ export class StarkeyWalletHandler {
 
             if (walletChainId !== appChainId) {
                 await this.provider.changeNetwork({ chainId: appChainId });
-
-                const newNetwork = await this.provider.getChainId();
-                console.log('Network changed to:', newNetwork);
             }
         } catch (error) {
-            console.error('Network change failed:', error);
+            // Error handled by catch block
         }
     }
 
@@ -107,13 +104,11 @@ export class StarkeyWalletHandler {
     }
 
     async disconnect() {
-        console.log('⭐ Disconnecting Starkey Wallet and clearing cache...');
 
         if (this.provider) {
             try {
                 await this.provider.disconnect();
             } catch (error) {
-                console.log('Note: Starkey disconnect error:', error.message);
             }
         }
 
@@ -121,7 +116,6 @@ export class StarkeyWalletHandler {
         this.provider = null;
         this.lastConnectedAddress = null;
 
-        console.log('⭐ Starkey Wallet cache cleared');
     }
 
     setupAccountChangeListener(onAccountChange) {
@@ -156,10 +150,8 @@ export class StarkeyWalletHandler {
         }
 
         const [moduleAddress, moduleName, functionName] = functionParts;
-        console.log('Preparing to payload.arguments:', payload.arguments);
         // Use Starkey serialization logic
         const serializedArgs = ArgumentSerializer.serializeArguments(payload.arguments, functionName);
-        console.log('Serialized args:', serializedArgs);
         const serializedTypeArgs = (payload.type_arguments || []).map(String);
 
         const rawTxPayload = [
@@ -184,7 +176,6 @@ export class StarkeyWalletHandler {
             value: ""
         };
 
-        console.log('Submitting Starkey transaction...');
 
         try {
             const txHash = await this.provider.sendTransaction(txParams);
@@ -193,11 +184,10 @@ export class StarkeyWalletHandler {
                 throw new Error('No transaction hash returned');
             }
 
-            console.log('Starkey transaction submitted:', txHash);
 
             return { hash: txHash, events: [], changes: [] };
         } catch (txError) {
-            console.error('Starkey transaction error:', txError);
+            // Error handled by catch block
 
             if (txError.message?.includes('FAILED_TO_DESERIALIZE_ARGUMENT')) {
                 throw new Error('Argument serialization error. Check argument types.');

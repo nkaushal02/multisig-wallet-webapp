@@ -10,10 +10,13 @@ export const useWalletConnection = () => {
   const [signer, setSigner] = useState(null);
   const [walletManager] = useState(() => new WalletManager());
 
-  // Utility function for getting faucet URL (kept for UI purposes)
-  const getFaucetUrl = () => {
+  // Utility function for getting faucet URL (only available on testnet)
+  const getFaucetUrl = (walletAddress = connectedAddress) => {
     const networkConfig = supraApi.getCurrentNetworkInfo();
-    return networkConfig.name === 'testnet' ? 'https://faucet.supra.com/' : 'Exchange or other source';
+    if (networkConfig.name === 'testnet' && walletAddress) {
+      return `https://rpc-testnet.supra.com/rpc/v3/wallet/faucet/${walletAddress}`;
+    }
+    return networkConfig.name === 'mainnet' ? 'Exchange or other source' : null;
   };
 
   // Check wallet connection status WITHOUT clearing cache (for wallet change detection)
@@ -21,13 +24,11 @@ export const useWalletConnection = () => {
     const connectionStatus = await walletManager.checkConnectionStatus();
     
     if (connectionStatus.connected) {
-      console.log('✅ Confirmed wallet connection:', connectionStatus);
       setWalletConnected(true);
       setConnectedAddress(connectionStatus.address);
       setSelectedWalletType(connectionStatus.walletType);
       setSigner(connectionStatus.address);
     } else {
-      console.log('❌ No wallet connections found');
       setWalletConnected(false);
       setConnectedAddress(null);
       setSelectedWalletType(null);
@@ -42,13 +43,12 @@ export const useWalletConnection = () => {
     const connectionStatus = await walletManager.refreshConnections();
     
     if (connectionStatus.connected) {
-      console.log('✅ Refreshed wallet connection:', connectionStatus);
       setWalletConnected(true);
       setConnectedAddress(connectionStatus.address);
       setSelectedWalletType(connectionStatus.walletType);
       setSigner(connectionStatus.address);
     } else {
-      console.log('❌ No wallet connections found after refresh');
+      // No wallet connections found
       setWalletConnected(false);
       setConnectedAddress(null);
       setSelectedWalletType(null);
@@ -73,7 +73,7 @@ export const useWalletConnection = () => {
         setSigner(connectionStatus.address);
       }
     } catch (error) {
-      console.error('Failed to initialize:', error);
+      // Initialization failed silently
     }
   }, [walletManager]);
 
@@ -102,7 +102,7 @@ export const useWalletConnection = () => {
     try {
       await walletManager.disconnectWallet();
     } catch (error) {
-      console.error('Disconnect error:', error);
+      // Handle disconnect error silently
     } finally {
       setWalletConnected(false);
       setConnectedAddress(null);
@@ -165,14 +165,12 @@ export const useWalletConnection = () => {
     checkWalletConnections, // Check current connection status without clearing cache
     refreshWalletConnections, // Force refresh connections (clears cache)
     clearWalletCache: async () => {
-      console.log('🧹 Manually clearing wallet cache...');
       await walletManager.clearConnections();
       // Reset all state
       setWalletConnected(false);
       setConnectedAddress(null);
       setSelectedWalletType(null);
       setSigner(null);
-      console.log('✅ Wallet cache cleared manually');
     },
   };
 };

@@ -44,10 +44,12 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
           try {
             [walletInfo, owners, threshold, balance] = await Promise.all([
               supraApi.getWalletInfo(walletAddress).catch(() => ({ success: false })),
-              supraApi.getOwners(walletAddress).catch(() => ({ success: false, data: ['Unknown'] })),
-              supraApi.getThreshold(walletAddress).catch(() => ({ success: false, data: 1 })),
+              supraApi.getOwners(walletAddress).catch(() => ({ success: false, data: { owners: ['Unknown'], ownerCount: 1 } })),
+              supraApi.getThreshold(walletAddress).catch(() => ({ success: false, data: { threshold: 1, thresholdText: '1 signature required' } })),
               supraApi.getWalletBalance(walletAddress).catch(() => ({ success: false, data: 0 }))
             ]);
+
+
             
             pendingTxs = await supraApi.getPendingTransactions(walletAddress).catch(() => ({ success: false, data: [] }));
             transferLimitInfo = await supraApi.getTransferLimitInfo(walletAddress).catch(() => ({ success: false, data: null }));
@@ -55,8 +57,8 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
             walletDetails.push({
               address: walletAddress,
               name: `MultiSig Wallet ${walletAddress.slice(0, 8)}...`,
-              owners: (owners.success && Array.isArray(owners.data)) ? owners.data : ['Unknown'],
-              threshold: threshold.success ? threshold.data : 1,
+              owners: (owners.success && owners.data?.owners && Array.isArray(owners.data.owners)) ? owners.data.owners : ['Unknown'],
+              threshold: Number(threshold.success && threshold.data?.threshold ? threshold.data.threshold : 1),
               balance: balance.success ? balance.data : 0,
               limit: transferLimitInfo.success ? (transferLimitInfo.data ? transferLimitInfo.data.limit : 0) : 0,
               balanceFormatted: supraApi.formatSupraAmount(balance.success ? balance.data : 0),
@@ -123,7 +125,6 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
         setTransactions(result.data || []);
       }
     } catch (error) {
-      console.error('Failed to load transactions:', error);
     }
   }, [selectedWallet]);
 
@@ -136,7 +137,6 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
         setProposals(result.data || []);
       }
     } catch (error) {
-      console.error('Failed to load proposals:', error);
     }
   }, [selectedWallet]);
 
@@ -159,12 +159,7 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
   }, [selectedWallet, loadWalletTransactions, loadWalletProposals]);
 
   const createWallet = async (walletData) => {
-    console.log('🔍 CreateWallet Debug Info:');
-    console.log('  - signer:', signer);
-    console.log('  - connectedAddress:', connectedAddress);
-    
     if (!signer) {
-      console.error('❌ No signer available - wallet connection issue');
       return { success: false, error: 'Wallet not connected' };
     }
 
@@ -197,7 +192,6 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
       }
       
     } catch (error) {
-      console.error('Failed to create wallet:', error);
       return { success: false, error: error.message };
     } finally {
       setIsLoading(false);
@@ -229,7 +223,6 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
         return { success: false, error: result.error };
       }
     } catch (error) {
-      console.error('Failed to submit transaction:', error);
       return { success: false, error: error.message };
     }
   };
@@ -253,7 +246,6 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
         return { success: false, error: result.error };
       }
     } catch (error) {
-      console.error('Failed to confirm transaction:', error);
       return { success: false, error: error.message };
     }
   };
@@ -279,7 +271,6 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
         return { success: false, error: result.error };
       }
     } catch (error) {
-      console.error('Failed to execute transaction:', error);
       return { success: false, error: error.message };
     }
   };
@@ -337,7 +328,6 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
         return { success: false, error: result.error };
       }
     } catch (error) {
-      console.error('Failed to create proposal:', error);
       return { success: false, error: error.message };
     }
   };
@@ -361,7 +351,6 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
         return { success: false, error: result.error };
       }
     } catch (error) {
-      console.error('Failed to vote on proposal:', error);
       return { success: false, error: error.message };
     }
   };
@@ -386,7 +375,6 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
         return { success: false, error: result.error };
       }
     } catch (error) {
-      console.error('Failed to execute proposal:', error);
       return { success: false, error: error.message };
     }
   };

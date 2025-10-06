@@ -19,8 +19,7 @@ class SupraRpcClient {
       
       return await walletSubmitFn(payload);
     } catch (error) {
-      console.error('Transaction submission failed:', error);
-      throw error;
+      throw new Error(`Transaction submission failed: ${error.message}`);
     }
   }
 
@@ -41,7 +40,7 @@ class SupraRpcClient {
             }
           }
         } catch (e) {
-          console.log('Polling transaction status...');
+          // Continue polling on error
         }
         
         await new Promise(resolve => setTimeout(resolve, 1000));
@@ -51,8 +50,7 @@ class SupraRpcClient {
       // Assume success if we can't get definitive status
       return { success: true };
     } catch (error) {
-      console.error('Wait for transaction failed:', error);
-      return { success: false, error: error.message };
+      throw new Error(`Wait for transaction failed: ${error.message}`);
     }
   }
 
@@ -67,8 +65,7 @@ class SupraRpcClient {
       const response = await this.makeRpcCall('/rpc/v3/view', viewPayload);
       return response;
     } catch (error) {
-      console.error('View call failed:', error);
-      throw error;
+      throw new Error(`View call failed: ${error.message}`);
     }
   }
 
@@ -92,8 +89,6 @@ class SupraRpcClient {
         const result = await response.json();
         return result;
       } catch (error) {
-        console.warn(`RPC call attempt ${attempt + 1} failed:`, error.message);
-        
         if (attempt === retries - 1) {
           throw error;
         }
@@ -164,8 +159,7 @@ class SupraMultiSigAPI {
       
       return { success: true, network: networkConfig };
     } catch (error) {
-      console.error('Failed to initialize Supra client:', error);
-      return { success: false, error: error.message };
+      throw new Error(`Failed to initialize Supra client: ${error.message}`);
     }
   }
 
@@ -180,7 +174,6 @@ class SupraMultiSigAPI {
       }
       return result;
     } catch (error) {
-      console.error('Failed to switch network:', error);
       return { success: false, error: error.message };
     }
   }
@@ -219,7 +212,7 @@ class SupraMultiSigAPI {
       ]
     };
 
-    console.log('Payload being sent to wallet:', JSON.stringify(payload, null, 2));
+    // Submit create wallet request to blockchain
 
     const result = await this.client.submitTransaction(walletSubmitFn, payload);
     await this.client.waitForTransaction(result.hash);
@@ -230,7 +223,6 @@ class SupraMultiSigAPI {
       walletAddress: result.changes?.[0]?.address
     };
   } catch (error) {
-    console.error('Create wallet failed:', error);
     return { success: false, error: error.message };
   }
 }
@@ -261,7 +253,6 @@ class SupraMultiSigAPI {
         transactionId: result.events?.[0]?.data?.tx_id
       };
     } catch (error) {
-      console.error('Submit transaction failed:', error);
       return { success: false, error: error.message };
     }
   }
@@ -282,7 +273,6 @@ class SupraMultiSigAPI {
       const result = await this.client.submitTransaction(walletSubmitFn, payload);
       return { success: true, txHash: result.hash };
     } catch (error) {
-      console.error('Confirm transaction failed:', error);
       return { success: false, error: error.message };
     }
   }
@@ -303,7 +293,6 @@ class SupraMultiSigAPI {
       const result = await this.client.submitTransaction(owner, payload);
       return { success: true, txHash: result.hash };
     } catch (error) {
-      console.error('Revoke confirmation failed:', error);
       return { success: false, error: error.message };
     }
   }
@@ -326,7 +315,6 @@ class SupraMultiSigAPI {
       
       return { success: true, txHash: result.hash };
     } catch (error) {
-      console.error('Execute transaction failed:', error);
       return { success: false, error: error.message };
     }
   }
@@ -353,7 +341,7 @@ class SupraMultiSigAPI {
         proposalId: result.events?.[0]?.data?.proposal_id
       };
     } catch (error) {
-      console.error('Propose add owner failed:', error);
+
       return { success: false, error: error.message };
     }
   }
@@ -378,7 +366,7 @@ class SupraMultiSigAPI {
         proposalId: result.events?.[0]?.data?.proposal_id
       };
     } catch (error) {
-      console.error('Propose remove owner failed:', error);
+
       return { success: false, error: error.message };
     }
   }
@@ -403,7 +391,7 @@ class SupraMultiSigAPI {
         proposalId: result.events?.[0]?.data?.proposal_id
       };
     } catch (error) {
-      console.error('Propose change threshold failed:', error);
+
       return { success: false, error: error.message };
     }
   }
@@ -428,7 +416,7 @@ class SupraMultiSigAPI {
         proposalId: result.events?.[0]?.data?.proposal_id
       };
     } catch (error) {
-      console.error('Propose increase limit failed:', error);
+
       return { success: false, error: error.message };
     }
   }
@@ -449,7 +437,7 @@ class SupraMultiSigAPI {
       const result = await this.client.submitTransaction(voter, payload);
       return { success: true, txHash: result.hash };
     } catch (error) {
-      console.error('Vote proposal failed:', error);
+
       return { success: false, error: error.message };
     }
   }
@@ -472,7 +460,7 @@ class SupraMultiSigAPI {
       
       return { success: true, txHash: result.hash };
     } catch (error) {
-      console.error('Execute proposal failed:', error);
+
       return { success: false, error: error.message };
     }
   }
@@ -488,9 +476,28 @@ class SupraMultiSigAPI {
         type_arguments: [],
         arguments: [walletAddress]
       });
-      return { success: true, data: result[0] };
+      
+      // Parse vector<address> response - List of owner addresses
+      let ownerAddresses = [];
+      if (result && Array.isArray(result) && result[0] && Array.isArray(result[0])) {
+        // Case: result[0] is an array containing the owners array
+        ownerAddresses = result[0][0] && Array.isArray(result[0][0]) ? result[0][0] : result[0];
+      } else if (result && result[0] && Array.isArray(result[0])) {
+        ownerAddresses = result[0];
+      } else if (result && Array.isArray(result)) {
+        ownerAddresses = result;
+      } else if (result && result.result && Array.isArray(result.result)) {
+        ownerAddresses = result.result;
+      }
+      
+      return { 
+        success: true, 
+        data: {
+          owners: ownerAddresses,
+          ownerCount: ownerAddresses.length
+        }
+      };
     } catch (error) {
-      console.error('Get owners failed:', error);
       return { success: false, error: error.message };
     }
   }
@@ -504,9 +511,25 @@ class SupraMultiSigAPI {
         type_arguments: [],
         arguments: [walletAddress]
       });
-      return { success: true, data: parseInt(result[0]) };
+      
+      // Parse u64 response - Required signatures threshold
+      let threshold = 1; // Default to 1 instead of 0
+      if (result && Array.isArray(result) && result[0] !== undefined && result[0] !== null) {
+        const parsed = parseInt(result[0]);
+        threshold = isNaN(parsed) ? 1 : parsed;
+      } else if (result !== undefined && result !== null) {
+        const parsed = parseInt(result);
+        threshold = isNaN(parsed) ? 1 : parsed;
+      }
+      
+      return { 
+        success: true, 
+        data: {
+          threshold: threshold,
+          thresholdText: `${threshold} signatures required`
+        }
+      };
     } catch (error) {
-      console.error('Get threshold failed:', error);
       return { success: false, error: error.message };
     }
   }
@@ -520,9 +543,39 @@ class SupraMultiSigAPI {
         type_arguments: [],
         arguments: [walletAddress]
       });
+      
+      // Parse the tuple response: (u64, u64, u64, u64, u64, u64, u64)
+      // wallet_id, threshold, owner_count, transaction_count, transfer_limit, limit_increase_at, cooling_period_end
+      if (result && result[0] && Array.isArray(result[0])) {
+        // Handle response as object keys (not tuple array)
+        const walletInfoObj = result[0];
+        const walletId = walletInfoObj.wallet_id;
+        const threshold = walletInfoObj.threshold;
+        const ownerCount = walletInfoObj.owner_count;
+        const transactionCount = walletInfoObj.transaction_count;
+        const transferLimit = walletInfoObj.transfer_limit;
+        const limitIncreaseAt = walletInfoObj.limit_increase_at;
+        const coolingPeriodEnd = walletInfoObj.cooling_period_end;
+        
+        return { 
+          success: true, 
+          data: {
+            walletId: parseInt(walletId),
+            threshold: parseInt(threshold),
+            ownerCount: parseInt(ownerCount),
+            transactionCount: parseInt(transactionCount),
+            transferLimit: parseInt(transferLimit),
+            limitIncreaseAt: parseInt(limitIncreaseAt),
+            coolingPeriodEnd: parseInt(coolingPeriodEnd),
+            // Additional computed fields for convenience
+            isInCoolingPeriod: parseInt(coolingPeriodEnd) > Math.floor(Date.now() / 1000),
+            transferLimitFormatted: this.formatSupraAmount(parseInt(transferLimit))
+          }
+        };
+      }
+      
       return { success: true, data: result[0] };
     } catch (error) {
-      console.error('Get wallet info failed:', error);
       return { success: false, error: error.message };
     }
   }
@@ -567,8 +620,16 @@ class SupraMultiSigAPI {
         type_arguments: [coinType],
         arguments: [walletAddress]
       });
-      return { success: true, data: parseInt(result[0]) };
+      
+      let balance = 0;
+      if (result && Array.isArray(result) && result[0] !== undefined && result[0] !== null) {
+        const parsed = parseInt(result[0]);
+        balance = isNaN(parsed) ? 0 : parsed;
+      }
+      
+      return { success: true, data: balance };
     } catch (error) {
+      console.error('getWalletBalance error:', error);
       return { success: false, error: error.message };
     }
   }
@@ -584,7 +645,7 @@ class SupraMultiSigAPI {
       });
       return { success: true, data: result[0] };
     } catch (error) {
-      console.error('Get transaction failed:', error);
+
       return { success: false, error: error.message };
     }
   }
@@ -600,7 +661,7 @@ class SupraMultiSigAPI {
       });
       return { success: true, data: result[0] };
     } catch (error) {
-      console.error('Get pending transactions failed:', error);
+
       return { success: false, error: error.message };
     }
   }
@@ -616,7 +677,7 @@ class SupraMultiSigAPI {
       });
       return { success: true, data: result[0] };
     } catch (error) {
-      console.error('Get all transactions failed:', error);
+
       return { success: false, error: error.message };
     }
   }
@@ -632,7 +693,7 @@ class SupraMultiSigAPI {
       });
       return { success: true, data: result[0] };
     } catch (error) {
-      console.error('Get confirmations failed:', error);
+
       return { success: false, error: error.message };
     }
   }
@@ -648,7 +709,7 @@ class SupraMultiSigAPI {
       });
       return { success: true, data: result[0] };
     } catch (error) {
-      console.error('Get proposals failed:', error);
+
       return { success: false, error: error.message };
     }
   }
@@ -664,7 +725,7 @@ class SupraMultiSigAPI {
       });
       return { success: true, data: result[0] };
     } catch (error) {
-      console.error('Get pending proposals failed:', error);
+
       return { success: false, error: error.message };
     }
   }
@@ -680,7 +741,7 @@ class SupraMultiSigAPI {
       });
       return { success: true, data: result[0] };
     } catch (error) {
-      console.error('Is in cooling period failed:', error);
+
       return { success: false, error: error.message };
     }
   }
@@ -696,7 +757,7 @@ class SupraMultiSigAPI {
       });
       return { success: true, data: result[0] };
     } catch (error) {
-      console.error('Get transfer limit info failed:', error);
+
       return { success: false, error: error.message };
     }
   }
@@ -714,7 +775,7 @@ class SupraMultiSigAPI {
       });
       return { success: true, data: parseInt(result[0]) };
     } catch (error) {
-      console.error('Calculate fee failed:', error);
+
       return { success: false, error: error.message };
     }
   }
@@ -770,6 +831,26 @@ class SupraMultiSigAPI {
   formatAddress(address, length = 10) {
     if (!address) return '';
     return address.length > length ? `${address.slice(0, length)}...${address.slice(-4)}` : address;
+  }
+
+  // Utility functions for backward compatibility
+  extractThreshold(thresholdResponse) {
+    if (!thresholdResponse || !thresholdResponse.success) return 1;
+    if (typeof thresholdResponse.data === 'number') return thresholdResponse.data;
+    if (thresholdResponse.data && typeof thresholdResponse.data.threshold === 'number') return thresholdResponse.data.threshold;
+    return 1;
+  }
+
+  extractOwners(ownersResponse) {
+    if (!ownersResponse || !ownersResponse.success) return ['Unknown'];
+    if (Array.isArray(ownersResponse.data)) return ownersResponse.data;
+    if (ownersResponse.data && Array.isArray(ownersResponse.data.owners)) return ownersResponse.data.owners;
+    return ['Unknown'];
+  }
+
+  extractWalletInfo(walletInfoResponse) {
+    if (!walletInfoResponse || !walletInfoResponse.success) return null;
+    return walletInfoResponse.data;
   }
 }
 

@@ -8,7 +8,6 @@ export const copyToClipboard = async (text) => {
     await navigator.clipboard.writeText(text);
     return { success: true };
   } catch (error) {
-    console.error('Failed to copy to clipboard:', error);
     return { success: false, error: error.message };
   }
 };

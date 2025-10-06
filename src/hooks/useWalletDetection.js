@@ -56,7 +56,6 @@ export const useWalletDetection = () => {
           status: isInstalled ? 'installed' : 'not-installed'
         });
       } catch (error) {
-        console.log(`Error detecting ${config.name}:`, error.message);
         detected.push({
           ...config,
           isInstalled: false,

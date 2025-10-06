@@ -13,15 +13,11 @@ export class MoveModuleInspector {
     
     // Check cache first
     if (this.moduleCache.has(cacheKey)) {
-      console.log('📋 Using cached module ABI for:', cacheKey);
       return this.moduleCache.get(cacheKey);
     }
 
     try {
-      console.log('🌐 Fetching module ABI from blockchain:', cacheKey);
-      
       const url = `${this.rpcUrl}/rpc/v1/accounts/${moduleAddress}/modules/${moduleName}`;
-      console.log('🔗 Request URL:', url);
       
       const response = await fetch(url);
       
@@ -30,7 +26,6 @@ export class MoveModuleInspector {
       }
       
       const moduleData = await response.json();
-      console.log('📦 Raw module data:', moduleData);
       
       // Cache the result
       this.moduleCache.set(cacheKey, moduleData);
@@ -38,7 +33,7 @@ export class MoveModuleInspector {
       return moduleData;
       
     } catch (error) {
-      console.error('❌ Failed to fetch module ABI:', error);
+      // Error handled by catch block
       throw new Error(`Could not fetch module ${cacheKey}: ${error.message}`);
     }
   }
@@ -46,24 +41,21 @@ export class MoveModuleInspector {
   // Parse function signature from module ABI
   async getFunctionSignature(moduleAddress, moduleName, functionName) {
     try {
-      console.log('🔍 Getting function signature for:', `${moduleAddress}::${moduleName}::${functionName}`);
       
       const moduleData = await this.fetchModuleABI(moduleAddress, moduleName);
       
       // Parse the module ABI to find the function
       const functions = this.parseModuleFunctions(moduleData);
-      console.log('📋 Available functions in module:', Object.keys(functions));
       
       const functionSig = functions[functionName];
       if (!functionSig) {
         throw new Error(`Function '${functionName}' not found in module ${moduleName}. Available functions: ${Object.keys(functions).join(', ')}`);
       }
       
-      console.log('✅ Function signature found:', functionSig);
       return functionSig;
       
     } catch (error) {
-      console.error('❌ Failed to get function signature:', error);
+      // Error handled by catch block
       throw error;
     }
   }
@@ -92,7 +84,6 @@ export class MoveModuleInspector {
             isView: func.is_view || false
           };
           
-          console.log(`📝 Parsed function ${funcName}:`, functions[funcName]);
         });
       } else if (moduleData.exposed_functions) {
         // Alternative structure
@@ -108,11 +99,10 @@ export class MoveModuleInspector {
           };
         });
       } else {
-        console.warn('⚠️  Unknown module data structure:', moduleData);
       }
       
     } catch (error) {
-      console.error('❌ Failed to parse module functions:', error);
+      // Error handled by catch block
       throw new Error(`Failed to parse module functions: ${error.message}`);
     }
     
@@ -189,12 +179,10 @@ export class MoveModuleInspector {
       const funcSig = await this.getFunctionSignature(moduleAddress, moduleName, functionName);
       
       const argTypes = funcSig.parameters.map(param => param.type);
-      console.log('🎯 Argument types for serialization:', argTypes);
       
       return argTypes;
       
     } catch (error) {
-      console.warn('⚠️  Could not get argument types from blockchain, falling back to defaults:', error.message);
       // Fallback to our existing type mapping
       return this.getFallbackArgumentTypes(functionName);
     }
@@ -218,7 +206,6 @@ export class MoveModuleInspector {
   // Clear cache (useful for development)
   clearCache() {
     this.moduleCache.clear();
-    console.log('🧹 Module ABI cache cleared');
   }
 }
 

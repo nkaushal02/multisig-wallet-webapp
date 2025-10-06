@@ -1,6 +1,12 @@
 import React from 'react';
 import { theme } from '../../styles/theme';
 
+// Address Display Components
+export { AddressDisplay, WalletAddress, TransactionHash } from './AddressDisplay';
+
+// Faucet Components
+export { FaucetButton, FaucetLink, FaucetInfo } from './Faucet';
+
 export const FormInput = ({ label, type = 'text', placeholder, value, onChange, className = '' }) => (
   <div>
     <label className="block text-sm text-gray-400 mb-2">{label}</label>

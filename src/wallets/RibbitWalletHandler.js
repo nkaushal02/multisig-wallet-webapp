@@ -27,7 +27,7 @@ export class RibbitWalletHandler {
 
             return { connected: false };
         } catch (error) {
-            console.error('🐸 Error initializing Ribbit SDK:', error);
+            // Error handled by catch block
             throw error;
         }
     }
@@ -46,7 +46,7 @@ export class RibbitWalletHandler {
             url: baseUrl,
         };
 
-        console.log('🐸 Connecting to Ribbit Wallet...');
+        // Connecting to Ribbit Wallet
         const walletInfo = await this.sdk.connectToWallet(dappMetadata);
 
         if (walletInfo && walletInfo.connected) {
@@ -70,7 +70,7 @@ export class RibbitWalletHandler {
                 await this.sdk.disconnect();
             }
         } catch (error) {
-            console.log('Note: Ribbit SDK disconnect method error:', error.message);
+            // Note: Ribbit SDK disconnect error
         }
 
         // Clear the SDK instance to force re-initialization
@@ -175,7 +175,7 @@ export class RibbitWalletHandler {
                 },
             });
 
-            console.log('🐸 Fallback transaction response:', response);
+            // Fallback transaction successful
 
             return {
                 hash: response.hash,
@@ -185,7 +185,7 @@ export class RibbitWalletHandler {
             };
 
         } catch (fallbackError) {
-            console.error('🐸 Fallback transaction also failed:', fallbackError);
+            // Fallback transaction failed
             throw new Error(`Both primary and fallback transaction methods failed. Please refresh the page and try again, or use Starkey wallet as an alternative.`);
         }
     }

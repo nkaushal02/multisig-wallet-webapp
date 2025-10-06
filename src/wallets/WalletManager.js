@@ -27,7 +27,7 @@ export class WalletManager {
           };
         }
       } catch (error) {
-        console.log('❌ Ribbit not connected:', error.message);
+        // Ribbit not connected
       }
 
       // Check Starkey connection second
@@ -45,7 +45,7 @@ export class WalletManager {
             };
           }
         } catch (error) {
-          console.log('❌ Starkey not connected:', error.message);
+          // Starkey not connected
         }
       }
 
@@ -67,34 +67,29 @@ export class WalletManager {
   }
 
   // Clear all cached connections and force fresh detection
-  async clearConnections() {
-    console.log('🧹 Clearing all cached wallet connections...');
-    
-    // Clear internal state first
-    this.currentWallet = null;
-    this.currentWalletType = null;
-    
-    // Force disconnect both wallet handlers to clear their caches
+  async clearAll() {
+    // Clear disconnect promises array
     const disconnectPromises = [];
     
+    // Disconnect from both wallets if needed
     try {
       disconnectPromises.push(this.ribbitHandler.disconnect());
     } catch (error) {
-      console.log('Note: Ribbit disconnect prep error:', error.message);
+      // Note: Ribbit disconnect prep error
     }
-    
+
     try {
       disconnectPromises.push(this.starkeyHandler.disconnect());
     } catch (error) {
-      console.log('Note: Starkey disconnect prep error:', error.message);
+      // Note: Starkey disconnect prep error
     }
-    
-    // Wait for all disconnections to complete
+
+    // Wait for all disconnections
     await Promise.allSettled(disconnectPromises);
     
-    // Note: Removed aggressive localStorage clearing to prevent breaking wallet connections
-    
-    console.log('✅ All wallet connections and cache cleared');
+    // Clear current state
+    this.currentWallet = null;
+    this.currentWalletType = null;
   }
 
   // Check current wallet connection status WITHOUT clearing cache
@@ -123,47 +118,42 @@ export class WalletManager {
 
   // Re-detect active wallet connections (ONLY use when you need to force clear cache)
   async refreshConnections() {
-    console.log('🔄 Refreshing wallet connections (clearing cache)...');
+    // Clear wallet cache and refresh connections
     await this.clearConnections();
     return await this.initialize();
   }
 
   async connectWallet(walletType) {
     try {
-      console.log(`🔗 Attempting to connect to ${walletType} wallet...`);
+      // Attempt wallet connection
       
       // First disconnect any existing connection to ensure clean state
       if (this.currentWallet && this.currentWalletType !== walletType) {
-        console.log(`Disconnecting from ${this.currentWalletType} before connecting to ${walletType}`);
+        // Disconnecting existing wallet
         await this.disconnectWallet();
       }
       
       let result;
       
       if (walletType === 'starkey') {
-        console.log('⭐ Connecting to Starkey Wallet...');
         result = await this.starkeyHandler.connect();
         this.currentWallet = this.starkeyHandler;
         this.currentWalletType = 'starkey';
-        console.log('⭐ Starkey Wallet connected successfully!', result.address);
         
         // Setup account change listener
         this.starkeyHandler.setupAccountChangeListener((newAccounts) => {
           if (newAccounts?.length > 0) {
             // Update the stored address when account changes
             this.starkeyHandler.lastConnectedAddress = newAccounts[0];
-            console.log('Starkey account changed:', newAccounts[0]);
           } else {
             this.disconnectWallet();
           }
         });
         
       } else if (walletType === 'ribbit') {
-        console.log('🐸 Connecting to Ribbit Wallet...');
         result = await this.ribbitHandler.connect();
         this.currentWallet = this.ribbitHandler;
         this.currentWalletType = 'ribbit';
-        console.log('🐸 Ribbit Wallet connected successfully!', result.address);
         
       } else {
         throw new Error('Unsupported wallet type: ' + walletType);
@@ -176,7 +166,7 @@ export class WalletManager {
       };
       
     } catch (error) {
-      console.error('Wallet connection failed:', error);
+      // Error handled by catch block
       return { 
         success: false, 
         error: error.message 
@@ -186,22 +176,16 @@ export class WalletManager {
 
   async disconnectWallet() {
     if (!this.currentWallet || !this.currentWalletType) {
-      console.log('No wallet connected to disconnect');
       return;
     }
     
-    const walletType = this.currentWalletType;
-    console.log(`🔌 Disconnecting from ${walletType} wallet...`);
-    
     try {
       await this.currentWallet.disconnect();
-      console.log(`✅ Successfully disconnected from ${walletType} wallet`);
     } catch (error) {
-      console.error(`❌ Error disconnecting from ${walletType} wallet:`, error);
+      // Error handled by catch block
     } finally {
       this.currentWallet = null;
       this.currentWalletType = null;
-      console.log('🧹 Cleared wallet state');
     }
   }
 
@@ -210,7 +194,6 @@ export class WalletManager {
       throw new Error('No wallet connected');
     }
 
-    console.log('🚀 Submitting transaction with wallet type:', this.currentWalletType);
 
     if (this.currentWalletType === 'starkey') {
       const connectedAddress = this.getConnectedAddress();

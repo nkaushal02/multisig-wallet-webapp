@@ -70,7 +70,6 @@ const App = () => {
       
       // Note: The wallet connection will remain, but API calls will use the new network
     } catch (networkError) {
-      console.error('Failed to switch network:', networkError);
       error('Failed to switch network', {
         title: 'Network Error', 
         message: networkError.message || 'Could not connect to the selected network'

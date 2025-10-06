@@ -46,7 +46,6 @@ const App = () => {
     const result = await createWallet(walletData);
     if (result.success) {
       // TODO: Add success notification
-      console.log('Wallet created successfully:', result.wallet);
     } else {
       // TODO: Add error notification
       alert(`Failed to create wallet: ${result.error}`);
@@ -55,12 +54,10 @@ const App = () => {
 
   const handleNewTransaction = (transactionData) => {
     // TODO: Implement transaction creation
-    console.log('New transaction:', transactionData);
   };
 
   const handleNewSubscription = (subscriptionData) => {
     // TODO: Implement subscription creation
-    console.log('New subscription:', subscriptionData);
   };
 
   return (

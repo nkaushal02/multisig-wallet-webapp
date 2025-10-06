@@ -24,7 +24,7 @@ export const WalletSettings = ({ wallet }) => {
         />
         <SettingSection 
           title="Threshold" 
-          description={`${wallet.threshold} of ${wallet.owners.length} required`} 
+          description={`${typeof wallet.threshold === 'number' ? wallet.threshold : (typeof wallet.threshold === 'object' ? wallet.threshold.threshold || 0 : 0)} of ${wallet.owners.length} required`} 
         />
         <SettingSection 
           title="Transfer Limit" 
