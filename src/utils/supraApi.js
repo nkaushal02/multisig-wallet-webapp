@@ -1,0 +1,778 @@
+// Supra Blockchain API Integration
+// Based on multisig_addr Move contract modules
+
+import { SUPRA_CONFIG, getNetworkConfig, getCurrentNetwork, getContractAddresses } from './supraConfig';
+
+// Real Supra RPC Client implementation
+class SupraRpcClient {
+  constructor(rpcUrl) {
+    this.rpcUrl = rpcUrl;
+  }
+
+  async submitTransaction(walletSubmitFn, payload) {
+    try {
+      // Delegate to the wallet connection's universal submit method
+      // This method is now injected from useWalletConnection
+      if (typeof walletSubmitFn !== 'function') {
+        throw new Error('Wallet submit function not provided. Ensure wallet is connected.');
+      }
+      
+      return await walletSubmitFn(payload);
+    } catch (error) {
+      console.error('Transaction submission failed:', error);
+      throw error;
+    }
+  }
+
+  async waitForTransaction(txHash) {
+    try {
+      // Poll for transaction status
+      let attempts = 0;
+      const maxAttempts = 30; // 30 seconds timeout
+      
+      while (attempts < maxAttempts) {
+        try {
+          const response = await fetch(`${this.rpcUrl}/rpc/v1/transactions/by_hash/${txHash}`);
+          
+          if (response.ok) {
+            const txData = await response.json();
+            if (txData.success !== undefined) {
+              return { success: txData.success, data: txData };
+            }
+          }
+        } catch (e) {
+          console.log('Polling transaction status...');
+        }
+        
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        attempts++;
+      }
+      
+      // Assume success if we can't get definitive status
+      return { success: true };
+    } catch (error) {
+      console.error('Wait for transaction failed:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  async view(payload) {
+    try {
+      const viewPayload = {
+        function: payload.function,
+        type_arguments: payload.type_arguments || [],
+        arguments: payload.arguments || []
+      };
+
+      const response = await this.makeRpcCall('/rpc/v3/view', viewPayload);
+      return response;
+    } catch (error) {
+      console.error('View call failed:', error);
+      throw error;
+    }
+  }
+
+  // Helper method for making RPC calls with retry logic
+  async makeRpcCall(endpoint, payload, retries = 3) {
+    for (let attempt = 0; attempt < retries; attempt++) {
+      try {
+        const response = await fetch(`${this.rpcUrl}${endpoint}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+          throw new Error(`RPC call failed: ${response.status} ${response.statusText}`);
+        }
+
+        const result = await response.json();
+        return result;
+      } catch (error) {
+        console.warn(`RPC call attempt ${attempt + 1} failed:`, error.message);
+        
+        if (attempt === retries - 1) {
+          throw error;
+        }
+        
+        // Wait before retrying (exponential backoff)
+        await new Promise(resolve => setTimeout(resolve, Math.pow(2, attempt) * 1000));
+      }
+    }
+  }
+}
+
+// Helper function to get module addresses for current network
+const getModuleAddresses = (networkName = null) => {
+  const contracts = getContractAddresses(networkName);
+  return {
+    MULTISIG_WALLET: `${contracts.MULTISIG_WALLET}::multisig_wallet`,
+    MULTISIG_TRANSACTIONS: `${contracts.MULTISIG_TRANSACTIONS}::multisig_transactions`, 
+    FEE_MANAGEMENT: `${contracts.FEE_MANAGEMENT}::fee_management`
+  };
+};
+
+// Transaction status constants
+export const TRANSACTION_STATUS = {
+  PENDING: 0,
+  EXECUTED: 1,
+  FAILED: 2,
+  CANCELLED: 3
+};
+
+// Proposal type constants  
+export const PROPOSAL_TYPES = {
+  REMOVE_OWNER: 1,
+  CHANGE_THRESHOLD: 2,
+  ADD_OWNER: 3,
+  INCREASE_LIMIT: 4
+};
+
+// Error codes
+export const ERROR_CODES = {
+  E_NOT_OWNER: 1,
+  E_INVALID_THRESHOLD: 4,
+  E_INSUFFICIENT_CONFIRMATIONS: 6,
+  E_INSUFFICIENT_BALANCE: 11,
+  E_COOLING_PERIOD_ACTIVE: 15,
+  E_TIER_NOT_FOUND: 2
+};
+
+// Export constants from config
+export const CONSTANTS = SUPRA_CONFIG.CONSTANTS;
+
+class SupraMultiSigAPI {
+  constructor() {
+    this.client = null;
+    this.isInitialized = false;
+    this.currentNetwork = getCurrentNetwork();
+  }
+
+  // Initialize Supra client
+  async initialize(networkName = null) {
+    try {
+      const network = networkName || this.currentNetwork;
+      const networkConfig = getNetworkConfig(network);
+      
+      // Use real Supra RPC client for blockchain interactions
+      this.client = new SupraRpcClient(networkConfig.rpcUrl);
+      this.isInitialized = true;
+      this.currentNetwork = network;
+      
+      return { success: true, network: networkConfig };
+    } catch (error) {
+      console.error('Failed to initialize Supra client:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  // Switch network
+  async switchNetwork(networkName) {
+    try {
+      const result = await this.initialize(networkName);
+      if (result.success) {
+        this.currentNetwork = networkName;
+        // Save to localStorage
+        localStorage.setItem('supra_network', networkName);
+      }
+      return result;
+    } catch (error) {
+      console.error('Failed to switch network:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  // Get current network info
+  getCurrentNetworkInfo() {
+    return getNetworkConfig(this.currentNetwork);
+  }
+
+  // Helper to ensure client is initialized
+  ensureInitialized() {
+    if (!this.isInitialized) {
+      throw new Error('Supra client not initialized. Call initialize() first.');
+    }
+  }
+
+  // Get module addresses for current network
+  getModuleAddresses() {
+    return getModuleAddresses(this.currentNetwork);
+  }
+
+  async createWallet(walletSubmitFn, owners, threshold, transferLimit, seed) {
+  this.ensureInitialized();
+  try {
+    const moduleAddresses = this.getModuleAddresses();
+    
+    // Pass RAW values - no serialization here
+    const payload = {
+      function: `${moduleAddresses.MULTISIG_WALLET}::create_wallet`,
+      type_arguments: [],
+      arguments: [
+        owners,         // Should be array of strings like ['0x123...', '0x456...']
+        threshold,      // Should be number like 2
+        transferLimit,  // Should be number like 500000
+        seed           // Should be string like 'test' (NOT hex)
+      ]
+    };
+
+    console.log('Payload being sent to wallet:', JSON.stringify(payload, null, 2));
+
+    const result = await this.client.submitTransaction(walletSubmitFn, payload);
+    await this.client.waitForTransaction(result.hash);
+    
+    return { 
+      success: true, 
+      txHash: result.hash,
+      walletAddress: result.changes?.[0]?.address
+    };
+  } catch (error) {
+    console.error('Create wallet failed:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+  // 2. TRANSACTION FLOW FUNCTIONS
+
+  async submitTransaction(walletSubmitFn, walletAddress, destination, amount, coinType = '0x1::supra_coin::SupraCoin', data = []) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const payload = {
+        function: `${moduleAddresses.MULTISIG_TRANSACTIONS}::submit_transaction`,
+        type_arguments: [coinType],
+        arguments: [
+          walletAddress,
+          destination,
+          amount.toString(),
+          data
+        ]
+      };
+
+      const result = await this.client.submitTransaction(walletSubmitFn, payload);
+      await this.client.waitForTransaction(result.hash);
+      
+      return { 
+        success: true, 
+        txHash: result.hash,
+        transactionId: result.events?.[0]?.data?.tx_id
+      };
+    } catch (error) {
+      console.error('Submit transaction failed:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  async confirmTransaction(walletSubmitFn, walletAddress, txId) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const payload = {
+        function: `${moduleAddresses.MULTISIG_TRANSACTIONS}::confirm_transaction`,
+        type_arguments: [],
+        arguments: [
+          walletAddress,
+          txId.toString()
+        ]
+      };
+
+      const result = await this.client.submitTransaction(walletSubmitFn, payload);
+      return { success: true, txHash: result.hash };
+    } catch (error) {
+      console.error('Confirm transaction failed:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  async revokeConfirmation(owner, walletAddress, txId) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const payload = {
+        function: `${moduleAddresses.MULTISIG_TRANSACTIONS}::revoke_confirmation`,
+        type_arguments: [],
+        arguments: [
+          walletAddress,
+          txId.toString()
+        ]
+      };
+
+      const result = await this.client.submitTransaction(owner, payload);
+      return { success: true, txHash: result.hash };
+    } catch (error) {
+      console.error('Revoke confirmation failed:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  async executeTransaction(walletSubmitFn, walletAddress, txId, coinType = '0x1::supra_coin::SupraCoin') {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const payload = {
+        function: `${moduleAddresses.MULTISIG_TRANSACTIONS}::execute_transaction`,
+        type_arguments: [coinType],
+        arguments: [
+          walletAddress,
+          txId.toString()
+        ]
+      };
+
+      const result = await this.client.submitTransaction(walletSubmitFn, payload);
+      await this.client.waitForTransaction(result.hash);
+      
+      return { success: true, txHash: result.hash };
+    } catch (error) {
+      console.error('Execute transaction failed:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  // 3. GOVERNANCE FUNCTIONS
+
+  async proposeAddOwner(proposer, walletAddress, newOwner) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const payload = {
+        function: `${moduleAddresses.MULTISIG_WALLET}::propose_add_owner`,
+        type_arguments: [],
+        arguments: [
+          walletAddress,
+          newOwner
+        ]
+      };
+
+      const result = await this.client.submitTransaction(proposer, payload);
+      return { 
+        success: true, 
+        txHash: result.hash,
+        proposalId: result.events?.[0]?.data?.proposal_id
+      };
+    } catch (error) {
+      console.error('Propose add owner failed:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  async proposeRemoveOwner(proposer, walletAddress, ownerToRemove) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const payload = {
+        function: `${moduleAddresses.MULTISIG_WALLET}::propose_remove_owner`,
+        type_arguments: [],
+        arguments: [
+          walletAddress,
+          ownerToRemove
+        ]
+      };
+
+      const result = await this.client.submitTransaction(proposer, payload);
+      return { 
+        success: true, 
+        txHash: result.hash,
+        proposalId: result.events?.[0]?.data?.proposal_id
+      };
+    } catch (error) {
+      console.error('Propose remove owner failed:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  async proposeChangeThreshold(proposer, walletAddress, newThreshold) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const payload = {
+        function: `${moduleAddresses.MULTISIG_WALLET}::propose_change_threshold`,
+        type_arguments: [],
+        arguments: [
+          walletAddress,
+          newThreshold.toString()
+        ]
+      };
+
+      const result = await this.client.submitTransaction(proposer, payload);
+      return { 
+        success: true, 
+        txHash: result.hash,
+        proposalId: result.events?.[0]?.data?.proposal_id
+      };
+    } catch (error) {
+      console.error('Propose change threshold failed:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  async proposeIncreaseLimit(proposer, walletAddress, newLimit) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const payload = {
+        function: `${moduleAddresses.MULTISIG_WALLET}::propose_increase_limit`,
+        type_arguments: [],
+        arguments: [
+          walletAddress,
+          newLimit.toString()
+        ]
+      };
+
+      const result = await this.client.submitTransaction(proposer, payload);
+      return { 
+        success: true, 
+        txHash: result.hash,
+        proposalId: result.events?.[0]?.data?.proposal_id
+      };
+    } catch (error) {
+      console.error('Propose increase limit failed:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  async voteProposal(voter, walletAddress, proposalId) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const payload = {
+        function: `${moduleAddresses.MULTISIG_WALLET}::vote_proposal`,
+        type_arguments: [],
+        arguments: [
+          walletAddress,
+          proposalId.toString()
+        ]
+      };
+
+      const result = await this.client.submitTransaction(voter, payload);
+      return { success: true, txHash: result.hash };
+    } catch (error) {
+      console.error('Vote proposal failed:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  async executeProposal(executor, walletAddress, proposalId) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const payload = {
+        function: `${moduleAddresses.MULTISIG_WALLET}::execute_proposal`,
+        type_arguments: [],
+        arguments: [
+          walletAddress,
+          proposalId.toString()
+        ]
+      };
+
+      const result = await this.client.submitTransaction(executor, payload);
+      await this.client.waitForTransaction(result.hash);
+      
+      return { success: true, txHash: result.hash };
+    } catch (error) {
+      console.error('Execute proposal failed:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  // 4. VIEW FUNCTIONS
+
+  async getOwners(walletAddress) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const result = await this.client.view({
+        function: `${moduleAddresses.MULTISIG_WALLET}::get_owners`,
+        type_arguments: [],
+        arguments: [walletAddress]
+      });
+      return { success: true, data: result[0] };
+    } catch (error) {
+      console.error('Get owners failed:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  async getThreshold(walletAddress) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const result = await this.client.view({
+        function: `${moduleAddresses.MULTISIG_WALLET}::get_threshold`,
+        type_arguments: [],
+        arguments: [walletAddress]
+      });
+      return { success: true, data: parseInt(result[0]) };
+    } catch (error) {
+      console.error('Get threshold failed:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  async getWalletInfo(walletAddress) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const result = await this.client.view({
+        function: `${moduleAddresses.MULTISIG_WALLET}::get_wallet_info`,
+        type_arguments: [],
+        arguments: [walletAddress]
+      });
+      return { success: true, data: result[0] };
+    } catch (error) {
+      console.error('Get wallet info failed:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  async findMyWallets(ownerAddress) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      
+      const result = await this.client.view({
+        function: `${moduleAddresses.MULTISIG_WALLET}::find_my_wallets`,
+        type_arguments: [],
+        arguments: [ownerAddress]
+      });
+      
+      let walletAddresses = [];
+      if (result && result.result && Array.isArray(result.result)) {
+        // Handle nested array structure: {"result": [["0x..."]]}
+        if (result.result.length > 0 && Array.isArray(result.result[0])) {
+          walletAddresses = result.result[0];
+        } else {
+          walletAddresses = result.result;
+        }
+      } else if (result && Array.isArray(result)) {
+        walletAddresses = result;
+      } else if (result && result[0] && Array.isArray(result[0])) {
+        walletAddresses = result[0];
+      }
+      
+      return { success: true, data: walletAddresses };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  async getWalletBalance(walletAddress, coinType = '0x1::supra_coin::SupraCoin') {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const result = await this.client.view({
+        function: `${moduleAddresses.MULTISIG_TRANSACTIONS}::get_wallet_balance`,
+        type_arguments: [coinType],
+        arguments: [walletAddress]
+      });
+      return { success: true, data: parseInt(result[0]) };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  async getTransaction(walletAddress, txId) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const result = await this.client.view({
+        function: `${moduleAddresses.MULTISIG_TRANSACTIONS}::get_transaction`,
+        type_arguments: [],
+        arguments: [walletAddress, txId.toString()]
+      });
+      return { success: true, data: result[0] };
+    } catch (error) {
+      console.error('Get transaction failed:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  async getPendingTransactions(walletAddress) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const result = await this.client.view({
+        function: `${moduleAddresses.MULTISIG_TRANSACTIONS}::get_pending_transactions_detailed`,
+        type_arguments: [],
+        arguments: [walletAddress]
+      });
+      return { success: true, data: result[0] };
+    } catch (error) {
+      console.error('Get pending transactions failed:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  async getAllTransactions(walletAddress) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const result = await this.client.view({
+        function: `${moduleAddresses.MULTISIG_TRANSACTIONS}::get_all_transactions_detailed`,
+        type_arguments: [],
+        arguments: [walletAddress]
+      });
+      return { success: true, data: result[0] };
+    } catch (error) {
+      console.error('Get all transactions failed:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  async getConfirmations(walletAddress, txId) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const result = await this.client.view({
+        function: `${moduleAddresses.MULTISIG_TRANSACTIONS}::get_confirmations`,
+        type_arguments: [],
+        arguments: [walletAddress, txId.toString()]
+      });
+      return { success: true, data: result[0] };
+    } catch (error) {
+      console.error('Get confirmations failed:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  async getProposals(walletAddress) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const result = await this.client.view({
+        function: `${moduleAddresses.MULTISIG_WALLET}::get_proposals`,
+        type_arguments: [],
+        arguments: [walletAddress]
+      });
+      return { success: true, data: result[0] };
+    } catch (error) {
+      console.error('Get proposals failed:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  async getPendingProposals(walletAddress) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const result = await this.client.view({
+        function: `${moduleAddresses.MULTISIG_WALLET}::get_pending_proposals`,
+        type_arguments: [],
+        arguments: [walletAddress]
+      });
+      return { success: true, data: result[0] };
+    } catch (error) {
+      console.error('Get pending proposals failed:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  async isInCoolingPeriod(walletAddress) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const result = await this.client.view({
+        function: `${moduleAddresses.MULTISIG_WALLET}::is_in_cooling_period`,
+        type_arguments: [],
+        arguments: [walletAddress]
+      });
+      return { success: true, data: result[0] };
+    } catch (error) {
+      console.error('Is in cooling period failed:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  async getTransferLimitInfo(walletAddress) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const result = await this.client.view({
+        function: `${moduleAddresses.MULTISIG_WALLET}::get_transfer_limit_info`,
+        type_arguments: [],
+        arguments: [walletAddress]
+      });
+      return { success: true, data: result[0] };
+    } catch (error) {
+      console.error('Get transfer limit info failed:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  // 5. FEE MANAGEMENT (Admin functions)
+
+  async calculateFee(adminAddr, walletAddress, transactionAmount) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const result = await this.client.view({
+        function: `${moduleAddresses.FEE_MANAGEMENT}::calculate_fee`,
+        type_arguments: [],
+        arguments: [adminAddr, walletAddress, transactionAmount.toString()]
+      });
+      return { success: true, data: parseInt(result[0]) };
+    } catch (error) {
+      console.error('Calculate fee failed:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  // Utility functions
+  formatSupraAmount(amount) {
+    return (amount / Math.pow(10, CONSTANTS.SUPRA_DECIMALS)).toFixed(6);
+  }
+
+  parseSupraAmount(amount) {
+    return Math.floor(amount * Math.pow(10, CONSTANTS.SUPRA_DECIMALS));
+  }
+
+  getStatusText(status) {
+    switch (status) {
+      case TRANSACTION_STATUS.PENDING: return 'Pending';
+      case TRANSACTION_STATUS.EXECUTED: return 'Executed';
+      case TRANSACTION_STATUS.FAILED: return 'Failed';
+      case TRANSACTION_STATUS.CANCELLED: return 'Cancelled';
+      default: return 'Unknown';
+    }
+  }
+
+  getProposalTypeText(type) {
+    switch (type) {
+      case PROPOSAL_TYPES.REMOVE_OWNER: return 'Remove Owner';
+      case PROPOSAL_TYPES.CHANGE_THRESHOLD: return 'Change Threshold';
+      case PROPOSAL_TYPES.ADD_OWNER: return 'Add Owner';
+      case PROPOSAL_TYPES.INCREASE_LIMIT: return 'Increase Limit';
+      default: return 'Unknown';
+    }
+  }
+
+  // Format transaction hash for display
+  formatTxHash(hash, length = 20) {
+    if (!hash) return '';
+    return hash.length > length ? `${hash.slice(0, length)}...` : hash;
+  }
+
+  // Get explorer URL for transaction
+  getExplorerUrl(txHash) {
+    const networkConfig = this.getCurrentNetworkInfo();
+    return `${networkConfig.explorerUrl}/tx/${txHash}`;
+  }
+
+  // Get explorer URL for address
+  getAddressExplorerUrl(address) {
+    const networkConfig = this.getCurrentNetworkInfo();
+    return `${networkConfig.explorerUrl}/address/${address}`;
+  }
+
+  // Format address for display
+  formatAddress(address, length = 10) {
+    if (!address) return '';
+    return address.length > length ? `${address.slice(0, length)}...${address.slice(-4)}` : address;
+  }
+}
+
+// Export singleton instance
+export const supraApi = new SupraMultiSigAPI();
+export default supraApi;

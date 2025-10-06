@@ -1,0 +1,141 @@
+/* eslint-disable no-undef */
+// BigInt is a built-in JavaScript feature (ES2020+)
+
+// Common Wallet Argument Serialization Utilities
+import { BCS, HexString, TxnBuilderTypes } from 'supra-l1-sdk';
+
+export class ArgumentSerializer {
+    /**
+     * Function argument type mapping for Move functions
+     */
+    static getTypeMap() {
+        return {
+            'create_wallet': ['vector<address>', 'u64', 'u64', 'vector<u8>'],
+            'initialize': ['vector<address>', 'u64'],
+            'submit_transaction': ['address', 'address', 'u64', 'vector<u8>'],
+            'confirm_transaction': ['address', 'u64'],
+            'execute_transaction': ['address', 'u64'],
+            'revoke_confirmation': ['address', 'u64'],
+            'cancel_transaction': ['address', 'u64'],
+            'add_owner': ['address', 'address'],
+            'remove_owner': ['address', 'address'],
+            'change_threshold': ['address', 'u64'],
+            'is_owner': ['address', 'address'],
+            'update_daily_limit': ['address', 'u64'],
+            'set_fee_tier': ['address', 'u64'],
+            'get_wallet_info': ['address'],
+            'get_transaction': ['address', 'u64'],
+            'get_confirmations': ['address', 'u64'],
+        };
+    }
+
+    /**
+     * Serialize arguments for both Starkey and Ribbit wallets
+     * @param {Array} args - Array of arguments to serialize
+     * @param {string} functionName - Name of the Move function
+     * @returns {Array} Serialized arguments
+     */
+    static serializeArguments(args, functionName) {
+        const typeMap = ArgumentSerializer.getTypeMap();
+        const argTypes = typeMap[functionName] || [];
+
+        return args.map((arg, index) => {
+            const type = argTypes[index];
+
+            // Already serialized (Uint8Array)? But NOT a regular array!
+            if ((arg instanceof Uint8Array) ||
+                (typeof arg === 'object' && arg !== null && '0' in arg && !Array.isArray(arg))) {
+                console.log(`  -> Already serialized, converting to Uint8Array`);
+                const converted = arg instanceof Uint8Array ? arg : Uint8Array.from(Object.values(arg));
+                console.log(`  -> Result length:`, converted.length);
+                return converted;
+            }
+
+            const normalizedType = String(type || 'auto').toLowerCase().replace(/\s+/g, '');
+
+            switch (normalizedType) {
+                case 'address':
+                    return new HexString(arg).toUint8Array();
+
+                case 'vector<address>': {
+                    const serializer = new BCS.Serializer();
+                    const elems = arg.map((a) => {
+                        if (typeof a === "string") return new TxnBuilderTypes.AccountAddress(new HexString(a).toUint8Array());
+                        if (a instanceof HexString) return new TxnBuilderTypes.AccountAddress(a.toUint8Array());
+                        return new TxnBuilderTypes.AccountAddress(Uint8Array.from(a));
+                    });
+
+                    // Uses SDK helper to serialize a vector into the serializer (writes length + elements)
+                    BCS.serializeVector(elems, serializer);
+                    // Return encoded bytes for Move vector<address>
+                    return serializer.getBytes();
+                }
+
+                case 'u8':
+                    return BCS.bcsSerializeU8(Number(arg));
+                case 'u16':
+                    return BCS.bcsSerializeU16(Number(arg));
+                case 'u32':
+                    return BCS.bcsSerializeU32(Number(arg));
+                case 'u64':
+                    return BCS.bcsSerializeUint64(BigInt(arg));
+                case 'u128':
+                    return BCS.bcsSerializeUint128(BigInt(arg));
+                case 'u256':
+                    return BCS.bcsSerializeUint256(BigInt(arg));
+
+                case 'vector<u8>':
+                    if (typeof arg === 'string' && arg.startsWith('0x')) {
+                        return BCS.bcsSerializeBytes(new HexString(arg).toUint8Array());
+                    }
+                    if (typeof arg === 'string') {
+                        const bytes = new TextEncoder().encode(arg);
+                        return BCS.bcsSerializeBytes(bytes);
+                    }
+                    if (Array.isArray(arg) || arg instanceof Uint8Array) {
+                        return BCS.bcsSerializeBytes(Uint8Array.from(arg));
+                    }
+                    return BCS.bcsSerializeBytes(new Uint8Array());
+
+                case 'bool':
+                    return BCS.bcsSerializeBool(Boolean(arg));
+
+                case 'string':
+                    return BCS.bcsSerializeStr(String(arg));
+
+                default:
+                                        // Auto-detect
+                    if (Array.isArray(arg) && arg.length > 0 && typeof arg[0] === 'string' && arg[0].startsWith('0x')) {
+                        const uint8Arrays = arg.map(addr => {
+                            console.log(`🔧 Auto-detect processing address: ${addr}`);
+                            return new HexString(addr).toUint8Array();
+                        });
+                        const length = BCS.bcsSerializeUint64(BigInt(uint8Arrays.length));
+                        const totalLength = length.length + uint8Arrays.reduce((sum, arr) => sum + arr.length, 0);
+                        const result = new Uint8Array(totalLength);
+                        result.set(length, 0);
+                        let offset = length.length;
+                        for (const arr of uint8Arrays) {
+                            result.set(arr, offset);
+                            offset += arr.length;
+                        }
+                        return result;
+                    }
+                    if (typeof arg === 'string' && arg.startsWith('0x')) {
+                        console.log(`🔧 Auto-detect processing single address: ${arg}`);
+                        return new HexString(arg).toUint8Array();
+                    }
+                    if (typeof arg === 'number' || typeof arg === 'bigint') {
+                        return BCS.bcsSerializeUint64(BigInt(arg));
+                    }
+                    if (typeof arg === 'boolean') {
+                        return BCS.bcsSerializeBool(arg);
+                    }
+                    if (typeof arg === 'string') {
+                        return BCS.bcsSerializeStr(arg);
+                    }
+                    return arg;
+            }
+        });
+    }
+}

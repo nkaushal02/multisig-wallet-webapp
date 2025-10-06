@@ -1,0 +1,60 @@
+import React, { useState } from 'react';
+import { Modal, FormInput, FormSelect, FormTextarea, Button } from '../../components/ui';
+
+export const TransactionModal = ({ isOpen, onClose, onSubmit }) => {
+  const [formData, setFormData] = useState({ 
+    destination: '', 
+    amount: '', 
+    coinType: '0x1::supra_coin::SupraCoin', 
+    description: '' 
+  });
+
+  const handleSubmit = () => {
+    onSubmit(formData);
+    setFormData({ destination: '', amount: '', coinType: '0x1::supra_coin::SupraCoin', description: '' });
+    onClose();
+  };
+
+  return (
+    <Modal isOpen={isOpen} onClose={onClose}>
+      <div className="bg-slate-800 rounded-2xl p-8 max-w-lg w-full mx-4 border border-[rgba(67,170,11,0.3)]">
+        <h2 className="text-2xl font-bold text-white mb-6">New Transaction</h2>
+        <div className="space-y-4">
+          <FormInput 
+            label="Recipient Address" 
+            placeholder="0x..." 
+            value={formData.destination} 
+            onChange={(e) => setFormData({...formData, destination: e.target.value})} 
+          />
+          <FormInput 
+            label="Amount" 
+            type="number" 
+            placeholder="0.00" 
+            value={formData.amount} 
+            onChange={(e) => setFormData({...formData, amount: e.target.value})} 
+          />
+          <FormSelect 
+            label="Coin Type" 
+            value={formData.coinType} 
+            onChange={(e) => setFormData({...formData, coinType: e.target.value})} 
+            options={['0x1::supra_coin::SupraCoin', 'USDT', 'USDC']} 
+          />
+          <FormTextarea 
+            label="Description (Optional)" 
+            placeholder="Invoice #1234" 
+            value={formData.description} 
+            onChange={(e) => setFormData({...formData, description: e.target.value})} 
+          />
+        </div>
+        <div className="flex space-x-4 mt-6">
+          <Button onClick={onClose} variant="secondary" className="flex-1">
+            Cancel
+          </Button>
+          <Button onClick={handleSubmit} className="flex-1">
+            Submit
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  );
+};
