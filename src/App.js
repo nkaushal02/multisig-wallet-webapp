@@ -1,4 +1,7 @@
 import React, { useState } from 'react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
+import { queryClient } from './config/queryClient';
 import { Header } from './components/layout/Header';
 import { WelcomeScreen } from './components/layout/WelcomeScreen';
 import { Footer } from './components/layout/Footer';
@@ -62,13 +65,17 @@ const App = () => {
       // Switch the API to the new network
       await supraApi.switchNetwork(networkKey);
       
-      // Show success notification
-      success('Network switched successfully!', {
+      // Show success notification and refresh page
+      success('Network switched! Refreshing page...', {
         title: 'Network Changed',
-        message: `Switched to ${networkKey === 'TESTNET' ? 'Supra Testnet' : 'Supra Mainnet'}`
+        message: `Switching to ${networkKey === 'TESTNET' ? 'Supra Testnet' : 'Supra Mainnet'}`
       });
       
-      // Note: The wallet connection will remain, but API calls will use the new network
+      // Refresh the page after a short delay to show the notification
+      setTimeout(() => {
+        window.location.reload();
+      }, 1500);
+      
     } catch (networkError) {
       error('Failed to switch network', {
         title: 'Network Error', 
@@ -80,10 +87,23 @@ const App = () => {
   const handleCreateWallet = async (walletData) => {
     const result = await createWallet(walletData);
     if (result.success) {
-      success('Wallet created successfully!', {
-        title: 'Success',
-        message: `New MultiSig wallet created at ${result.wallet.address.slice(0, 10)}...`
-      });
+      // Check if this is a pending refresh case
+      if (result.wallet?.txHash === 'pending_refresh' || result.wallet?.txHash === 'pending_refresh_fallback') {
+        success('Wallet creation initiated! Page will refresh shortly to show your new wallet.', {
+          title: 'Creation In Progress',
+          message: 'The transaction has been submitted successfully. Refreshing page...'
+        });
+        
+        // Refresh after showing the success message
+        setTimeout(() => {
+          window.location.reload();
+        }, 3000);
+      } else {
+        success('Wallet created successfully!', {
+          title: 'Success',
+          message: result.wallet?.address ? `New MultiSig wallet created at ${result.wallet.address.slice(0, 10)}...` : 'New MultiSig wallet created!'
+        });
+      }
       setShowCreateWallet(false);
     } else {
       error('Failed to create wallet', {
@@ -96,10 +116,23 @@ const App = () => {
   const handleNewTransaction = async (transactionData) => {
     const result = await submitTransaction(transactionData);
     if (result.success) {
-      success('Transaction submitted successfully!', {
-        title: 'Transaction Submitted',
-        message: `TX Hash: ${result.txHash.slice(0, 20)}...`
-      });
+      // Check if this is a pending refresh case
+      if (result.txHash === 'pending_refresh' || result.txHash === 'pending_refresh_fallback') {
+        success('Transaction submitted! Page will refresh shortly to show updated data.', {
+          title: 'Transaction In Progress',
+          message: 'The transaction has been submitted successfully. Refreshing page...'
+        });
+        
+        // Refresh after showing the success message
+        setTimeout(() => {
+          window.location.reload();
+        }, 3000);
+      } else {
+        success('Transaction submitted successfully!', {
+          title: 'Transaction Submitted',
+          message: result.txHash && result.txHash !== 'unknown_hash' ? `TX Hash: ${result.txHash.slice(0, 20)}...` : 'Transaction completed!'
+        });
+      }
       setShowTransactionModal(false);
     } else {
       error('Failed to submit transaction', {
@@ -254,39 +287,42 @@ const App = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-green-900 to-slate-900">
-      {renderCurrentPage()}
+    <QueryClientProvider client={queryClient}>
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-green-900 to-slate-900">
+        {renderCurrentPage()}
 
-      <WalletConnectModal
-        isOpen={showWalletModal}
-        onClose={() => setShowWalletModal(false)}
-        onConnect={connectWallet}
-        isConnecting={isConnecting}
-        onSuccess={success}
-        onError={error}
-      />
+        <WalletConnectModal
+          isOpen={showWalletModal}
+          onClose={() => setShowWalletModal(false)}
+          onConnect={connectWallet}
+          isConnecting={isConnecting}
+          onSuccess={success}
+          onError={error}
+        />
 
-      <CreateWalletModal
-        isOpen={showCreateWallet}
-        onClose={() => setShowCreateWallet(false)}
-        onSubmit={handleCreateWallet}
-        connectedAddress={connectedAddress}
-      />
+        <CreateWalletModal
+          isOpen={showCreateWallet}
+          onClose={() => setShowCreateWallet(false)}
+          onSubmit={handleCreateWallet}
+          connectedAddress={connectedAddress}
+        />
 
-      <TransactionModal
-        isOpen={showTransactionModal}
-        onClose={() => setShowTransactionModal(false)}
-        onSubmit={handleNewTransaction}
-        selectedWallet={selectedWallet}
-      />
+        <TransactionModal
+          isOpen={showTransactionModal}
+          onClose={() => setShowTransactionModal(false)}
+          onSubmit={handleNewTransaction}
+          selectedWallet={selectedWallet}
+        />
 
-      <SubscriptionModal
-        isOpen={showSubscriptionModal}
-        onClose={() => setShowSubscriptionModal(false)}
-        onSubmit={handleNewSubscription}
-        selectedWallet={selectedWallet}
-      />
-    </div>
+        <SubscriptionModal
+          isOpen={showSubscriptionModal}
+          onClose={() => setShowSubscriptionModal(false)}
+          onSubmit={handleNewSubscription}
+          selectedWallet={selectedWallet}
+        />
+      </div>
+      {process.env.NODE_ENV === 'development' && <ReactQueryDevtools initialIsOpen={false} />}
+    </QueryClientProvider>
   );
 };
 

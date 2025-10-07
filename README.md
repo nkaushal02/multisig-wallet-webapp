@@ -1,11 +1,27 @@
-# MultiSig Wallet Web App
+# MultiSig Wallet Web App - Complete Documentation
 
-A modern, feature-rich MultiSig wallet application built with React.js for the Supra blockchain ecosystem. This comprehensive application provides a complete interface for managing multi-signature wallets, transactions, subscriptions, governance operations, and advanced features like lazy loading, copy address functionality, and testnet faucet integration.
+A modern, feature-rich MultiSig wallet application built with React.js for the Supra blockchain ecosystem. This comprehensive application provides a complete interface for managing multi-signature wallets, transactions, subscriptions, governance operations, and advanced features like real-time USD conversion, lazy loading, copy address functionality, and testnet faucet integration.
 
-## ✅ Application Status
+## 📑 Table of Contents
+
+1. [Application Status & Features](#-application-status--features)
+2. [Quick Start Guide](#-quick-start-guide)  
+3. [Project Architecture](#-project-architecture)
+4. [TanStack Query Polling System](#-tanstack-query-polling-system)
+5. [USD Integration & Balance Display](#-usd-integration--balance-display)
+6. [Polling Configuration Guide](#-polling-configuration-guide)
+7. [Advanced Features](#-advanced-features)
+8. [Development Guide](#-development-guide)
+9. [Production Deployment](#-production-deployment)
+10. [Troubleshooting](#-troubleshooting)
+
+---
+
+## ✅ Application Status & Features
 
 **PRODUCTION-READY**: Complete multisig wallet application with advanced features:
 - ✅ Complete wallet interface and operations
+- ✅ Real-time balance polling with USD conversion
 - ✅ Interactive informational pages (Features, FAQ, Terms, Privacy)  
 - ✅ Responsive navigation system throughout
 - ✅ Proper modular architecture with feature-based organization
@@ -15,8 +31,13 @@ A modern, feature-rich MultiSig wallet application built with React.js for the S
 - ✅ **Lazy Loading System** - Progressive data loading for better UX
 - ✅ **Copy Address Functionality** - One-click copy for all addresses
 - ✅ **Supra Testnet Faucet** - Integrated token request system
+- ✅ **TanStack Query Polling** - Real-time data updates with configurable intervals
+- ✅ **Supra Oracle Integration** - Live USD price conversion
+- ✅ **Environment-Based Configuration** - Complete polling control via .env files
 
-## 🚀 Quick Start
+---
+
+## 🚀 Quick Start Guide
 
 ### Prerequisites
 - Node.js (v14 or higher)
@@ -32,7 +53,7 @@ npm install
 npm start
 ```
 
-The application will run on [http://localhost:3002](http://localhost:3002)
+The application will run on [http://localhost:3001](http://localhost:3001)
 
 ### Available Scripts
 
@@ -41,18 +62,24 @@ The application will run on [http://localhost:3002](http://localhost:3002)
 - **`npm run build`** - Builds the app for production to the `build` folder
 - **`npm run eject`** - Ejects from Create React App (one-way operation)
 
-## 📁 Project Structure
+### File Structure
 
 ```
 src/
 ├── components/          # Reusable UI components
 │   ├── ui/             # Basic UI components (Button, Input, Modal, etc.)
-│   │   └── index.js    # Form components and base UI elements
-│   └── layout/         # Layout components
-│       ├── Header.js   # Application header with navigation and wallet connection
-│       ├── WelcomeScreen.js  # Landing page for non-connected users
-│       ├── Footer.js   # Application footer with links and info
-│       └── index.js    # Layout exports
+│   │   ├── AddressDisplay.js    # Copy address functionality
+│   │   ├── Faucet.js           # Faucet components
+│   │   ├── LazyLoader.js       # Lazy loading components
+│   │   └── index.js            # Form components and base UI elements
+│   ├── layout/         # Layout components
+│       ├── Header.js           # Application header with navigation and wallet connection
+│       ├── WelcomeScreen.js    # Landing page for non-connected users
+│       ├── Footer.js           # Application footer with links and info
+│       └── index.js            # Layout exports
+│   └── wallet/         # Wallet-specific components
+│       ├── WalletBalanceCard.js # Balance display with USD conversion
+│       └── WalletOverview.js   # Enhanced wallet overview
 │
 ├── features/           # Feature-based modules
 │   ├── wallet/         # Wallet management feature
@@ -60,7 +87,7 @@ src/
 │   │   ├── WalletDashboard.js      # Main wallet dashboard
 │   │   ├── WalletCard.js           # Individual wallet card component
 │   │   ├── WalletTabs.js           # Tab navigation for wallet views
-│   │   ├── WalletOverview.js       # Overview tab content
+│   │   ├── WalletOverview.js       # Overview tab with USD conversion
 │   │   ├── WalletSettings.js       # Settings tab content
 │   │   ├── CreateWalletModal.js    # Create new wallet modal
 │   │   └── index.js                # Wallet feature exports
@@ -82,25 +109,203 @@ src/
 ├── hooks/              # Custom React hooks
 │   ├── useWalletConnection.js      # Wallet connection logic
 │   ├── useMultiSigWallet.js        # MultiSig wallet operations
+│   ├── usePolling.js              # TanStack Query polling system
 │   ├── useNavigation.js            # Navigation state management
 │   └── index.js                    # Hook exports
 │
-├── pages/              # Full-page components
-│   ├── FeaturesPage.js # Platform features showcase
-│   ├── FAQPage.js      # Frequently asked questions
-│   ├── TermsPage.js    # Terms and conditions
-│   ├── PrivacyPage.js  # Privacy policy
-│   └── index.js        # Page exports
+├── config/             # Configuration files
+│   ├── pollingConfig.js           # Environment-based polling configuration
+│   └── queryClient.js             # TanStack Query client setup
 │
 ├── utils/              # Utility functions
-│   └── helpers.js      # Common helper functions
+│   ├── supraApi.js               # Supra blockchain API integration
+│   ├── supraOracle.js            # USD price conversion API
+│   └── helpers.js                # Common helper functions
+│
+├── pages/              # Full-page components
+│   ├── FeaturesPage.js           # Platform features showcase
+│   ├── FAQPage.js                # Frequently asked questions
+│   ├── TermsPage.js              # Terms and conditions
+│   ├── PrivacyPage.js            # Privacy policy
+│   └── index.js                  # Page exports
 │
 ├── styles/             # Styling and theme
-│   └── theme.js        # Theme configuration and constants
+│   └── common.css               # Centralized CSS with variables
 │
 ├── App.js              # Main application component with navigation
 └── index.js            # Application entry point
 ```
+
+---
+
+## 🔄 TanStack Query Polling System
+
+### Implementation Overview
+
+The application features a comprehensive TanStack Query polling system for real-time data updates with environment-based configuration.
+
+### Key Files Created
+
+#### 1. `/src/config/pollingConfig.js`
+- **Purpose**: Central configuration for all polling intervals and settings
+- **Features**: 
+  - Environment-based configuration via .env files
+  - Configurable intervals per endpoint (WALLET_BALANCE, WALLET_INFO, etc.)
+  - Helper functions for dynamic configuration
+  - Global polling enable/disable controls
+
+#### 2. `/src/config/queryClient.js`
+- **Purpose**: TanStack Query client setup with optimized defaults
+- **Features**:
+  - Pre-configured QueryClient with retry logic and network handling
+  - Centralized QueryKeys factory for consistent cache keys
+  - Invalidation helpers for refreshing data when needed
+  - Prefetch utilities for performance optimization
+
+#### 3. `/src/hooks/usePolling.js`
+- **Purpose**: React hooks for easy polling implementation
+- **Available Hooks**:
+  - `usePollingBalance(address, network, options)` - Balance polling
+  - `usePollingBalanceWithUSD(address, network, options)` - Balance with USD conversion
+  - `usePollingWalletInfo(address, network, options)` - Wallet info polling
+  - `usePollingOwners(address, network, options)` - Owners data polling
+  - `usePollingThreshold(address, network, options)` - Threshold polling
+  - `useSupraToUSD(suprAmount, options)` - Currency conversion hook
+
+### Usage Examples
+
+```jsx
+// Balance polling with USD conversion
+const { data: balanceData, isLoading } = usePollingBalanceWithUSD(
+  wallet?.address,
+  'testnet',
+  { enabled: !!wallet?.address }
+);
+
+// Transfer limit USD conversion (no polling)
+const { data: limitUsdData } = useSupraToUSD(
+  transferLimitSupra,
+  { enabled: !!wallet?.limit }
+);
+```
+
+---
+
+## 💰 USD Integration & Balance Display
+
+### Implementation Summary
+
+Your requested changes have been successfully implemented:
+
+### 1. **Real-time Balance with USD Conversion**
+- **Location**: Overview tab → Balance stat card
+- **Features**:
+  - **Real-time balance polling** (configurable interval via .env)
+  - **Live USD conversion** using Supra Oracle API
+  - **Dual display**: Shows both SUPRA amount and USD equivalent
+  - **Loading indicators** and comprehensive error handling
+  - **Smart caching** for optimal performance
+
+### 2. **Transfer Limit USD Display**
+- **Smart Implementation**: Reuses USD price from balance polling
+- **No Extra API Calls**: Calculates USD value using existing price data
+- **Efficient**: Updates only on refresh, not real-time polling
+
+### 3. **Supra Oracle API Integration** 
+- **API Endpoint**: `https://prod-kline-rest.supra.com/latest`
+- **Trading Pairs**: 
+  - `supra_usdt` - SUPRA to USDT rate
+  - `usdt_usd` - USDT to USD rate
+- **Calculation**: SUPRA → USD = `supra_usdt_price × usdt_usd_price`
+- **Caching**: 30-second cache to avoid excessive API calls
+
+### Visual Changes
+
+#### Balance Overview (Stats Section)
+```
+Before: Balance: 10.000000 SUPRA
+After:  Balance: $1,234.56 USD
+        Unit: 10,000.00 SUPRA
+```
+
+#### Transfer Limit Display
+```
+Before: Transfer Limit: 50.000000 SUPRA
+After:  Transfer Limit: $2,500.00 USD
+        Unit: 2,000 SUPRA
+```
+
+---
+
+## ⚙️ Polling Configuration Guide
+
+This application uses environment variables to control all polling behavior, giving you complete control over data refresh rates without rebuilding the application.
+
+### Configuration Files
+
+- **`.env.example`** - Contains all available polling options with defaults
+- **`.env.local`** - Local development configuration  
+- **`.env.production`** - Production environment configuration
+
+### Available Configuration Options
+
+#### Balance Polling
+```bash
+REACT_APP_BALANCE_POLL_INTERVAL=60000        # 1 minute default
+REACT_APP_BALANCE_STALE_TIME=30000           # 30 seconds
+REACT_APP_BALANCE_CACHE_TIME=300000          # 5 minutes
+```
+
+#### Wallet Information Polling
+```bash
+REACT_APP_WALLET_INFO_POLL_INTERVAL=120000   # 2 minutes default
+REACT_APP_WALLET_INFO_STALE_TIME=60000       # 1 minute
+REACT_APP_WALLET_INFO_CACHE_TIME=600000      # 10 minutes
+```
+
+#### Oracle API Polling
+```bash
+REACT_APP_ORACLE_POLL_INTERVAL=60000         # 1 minute default
+REACT_APP_ORACLE_STALE_TIME=30000            # 30 seconds
+REACT_APP_ORACLE_CACHE_TIME=300000           # 5 minutes
+```
+
+#### Global Settings
+```bash
+REACT_APP_POLLING_ENABLED=true               # Enable/disable all polling
+REACT_APP_REFETCH_ON_WINDOW_FOCUS=true       # Refetch on focus
+```
+
+### Time Value Reference
+
+```bash
+# Common intervals
+5000     # 5 seconds (very fast)
+15000    # 15 seconds (fast)
+60000    # 1 minute (normal)
+300000   # 5 minutes (slow)
+0        # Disabled
+```
+
+### Example Configuration
+
+#### Development (.env.local)
+```bash
+# Fast polling for development
+REACT_APP_BALANCE_POLL_INTERVAL=15000
+REACT_APP_ORACLE_POLL_INTERVAL=30000
+REACT_APP_POLLING_ENABLED=true
+```
+
+#### Production (.env.production)
+```bash
+# Conservative polling for production
+REACT_APP_BALANCE_POLL_INTERVAL=60000
+REACT_APP_ORACLE_POLL_INTERVAL=120000
+REACT_APP_POLLING_ENABLED=true
+```
+
+---
 
 ## ⭐ Key Features
 
@@ -111,9 +316,9 @@ src/
 4. **👛 Wallet Integration**: Support for multiple wallet types (Supra, Starkey, Ribbit)
 5. **🔐 MultiSig Operations**: Create, sign, and execute multi-signature transactions
 6. **⛓️ Supra Blockchain**: Complete integration with Supra Move contracts
-7. **🔄 Subscription System**: Time-based and action-based recurring payment models
-8. **🗳️ Governance**: Multi-owner proposal creation and voting system
-9. **🧭 Navigation System**: Complete page routing with Header, Footer, and welcome screen links
+7. **🔄 Real-time Polling**: TanStack Query system with configurable intervals
+8. **💰 USD Integration**: Live price conversion with Supra Oracle API
+9. **🗳️ Governance**: Multi-owner proposal creation and voting system
 10. **📄 Informational Pages**: Features showcase, interactive FAQ, Terms, and Privacy pages
 11. **🔔 Toast Notifications**: Professional notification system for user feedback
 
@@ -530,10 +735,101 @@ console.log(getFaucetUrl(walletAddress, 'testnet'));
 
 ## 📚 Additional Resources
 
+## 🚀 Production Deployment
+
+### Environment Setup
+1. **Network Configuration**: Update RPC endpoints in `supraConfig.js`
+2. **Contract Addresses**: Set correct contract addresses for production
+3. **Oracle Configuration**: Verify Supra Oracle API endpoints
+4. **Polling Settings**: Configure production polling intervals in `.env.production`
+
+### Build Process
+```bash
+# Install dependencies
+npm install
+
+# Create production build  
+npm run build
+
+# Test build locally
+npx serve build
+```
+
+### Production Checklist
+- [ ] Replace mock SDK with real Supra SDK
+- [ ] Update contract addresses to mainnet
+- [ ] Configure production RPC endpoints  
+- [ ] Set conservative polling intervals
+- [ ] Test wallet connections on production
+- [ ] Verify USD conversion functionality
+- [ ] Test all real-time polling scenarios
+
+---
+
+## 🔍 Troubleshooting
+
+### Common Issues
+
+#### Polling Issues
+- **High API usage**: Increase polling intervals in `.env` file
+- **USD conversion fails**: Check Supra Oracle API status and network connectivity
+- **Data not updating**: Verify polling is enabled and intervals are set correctly
+
+#### Performance Issues
+- **Slow loading**: Check polling intervals and reduce frequency if needed
+- **High memory usage**: Ensure proper cleanup in useEffect hooks
+- **Network errors**: Implement proper retry logic and error boundaries
+
+#### Environment Configuration
+- **Polling not working**: Ensure environment variables start with `REACT_APP_`
+- **Changes not applied**: Restart development server after `.env` changes
+- **Production issues**: Verify production environment variables are set correctly
+
+### Debug Commands
+```javascript
+// Check polling configuration
+console.log('Polling config:', getPollingConfig('WALLET_BALANCE'));
+
+// Verify USD conversion
+console.log('USD conversion:', await convertSupraToUSD(1000));
+
+// Test environment variables
+console.log('Balance interval:', process.env.REACT_APP_BALANCE_POLL_INTERVAL);
+```
+
+---
+
+## 📚 Additional Resources
+
 ### Documentation
-- [Create React App Documentation](https://facebook.github.io/create-react-app/docs/getting-started)
+- [TanStack Query Documentation](https://tanstack.com/query/latest)
+- [Supra Blockchain Documentation](https://supra.com/docs)
 - [React Documentation](https://reactjs.org/)
 - [Tailwind CSS Documentation](https://tailwindcss.com/docs)
+
+### API References
+- [Supra Oracle API](https://docs.supra.com/oracle-api)
+- [Supra RPC API](https://docs.supra.com/rpc-api)
+
+---
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add some amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+---
+
+## 📄 License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+---
+
+*This documentation combines all project guides and specifications into a single comprehensive reference.*
 - [Supra Blockchain Documentation](https://supra.com/)
 
 ### Development Tools

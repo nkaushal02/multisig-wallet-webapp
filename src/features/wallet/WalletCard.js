@@ -1,10 +1,11 @@
 import React from 'react';
-import { formatCurrency } from '../../utils/helpers';
 import { formatThresholdDisplay } from '../../utils/walletHelpers';
 import { WalletAddress } from '../../components/ui/AddressDisplay';
 import { FaucetButton } from '../../components/ui/Faucet';
 
-export const WalletCard = ({ wallet, isSelected, onClick }) => {
+export const WalletCard = ({ wallet, isSelected, onClick, network = 'testnet' }) => {
+  // Note: Balance polling removed - now showing transfer limit instead
+  
   const handleCardClick = (e) => {
     // Prevent card click when interacting with faucet button
     if (e.target.closest('.faucet-button')) {
@@ -41,9 +42,9 @@ export const WalletCard = ({ wallet, isSelected, onClick }) => {
       
       <div className="flex items-center justify-between text-sm">
         <div>
-          <div className="text-gray-400">Balance</div>
+          <div className="text-gray-400">Transfer Limit</div>
           <div className="text-white font-bold">
-            {wallet.balanceFormatted || formatCurrency(wallet.balance)}
+            {wallet.transferLimitFormatted || '0.000000 Supra'}
           </div>
         </div>
         <div className="text-right">

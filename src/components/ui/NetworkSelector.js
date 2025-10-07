@@ -5,6 +5,7 @@ import { getCurrentNetwork, setCurrentNetwork } from '../../utils/supraConfig';
 export const NetworkSelector = ({ onNetworkChange }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedNetwork, setSelectedNetwork] = useState(getCurrentNetwork());
+  const [isSwitching, setIsSwitching] = useState(false);
 
   const networks = [
     { key: 'TESTNET', name: 'Supra Testnet', color: '#F59E0B' },
@@ -14,11 +15,19 @@ export const NetworkSelector = ({ onNetworkChange }) => {
   const currentNetworkConfig = networks.find(n => n.key === selectedNetwork);
 
   const handleNetworkChange = (networkKey) => {
+    // Don't proceed if the same network is selected
+    if (networkKey === selectedNetwork) {
+      setIsOpen(false);
+      return;
+    }
+    
+    // Set switching state
+    setIsSwitching(true);
     setCurrentNetwork(networkKey);
     setSelectedNetwork(networkKey);
     setIsOpen(false);
     
-    // Notify parent component of network change
+    // Notify parent component of network change (which will refresh the page)
     if (onNetworkChange) {
       onNetworkChange(networkKey);
     }
@@ -28,11 +37,16 @@ export const NetworkSelector = ({ onNetworkChange }) => {
     <div className="relative">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center space-x-2 px-3 py-2 rounded-lg bg-slate-800/50 border border-slate-700 hover:border-slate-600 transition text-sm"
+        disabled={isSwitching}
+        className={`flex items-center space-x-2 px-3 py-2 rounded-lg bg-slate-800/50 border border-slate-700 hover:border-slate-600 transition text-sm ${isSwitching ? 'opacity-50 cursor-not-allowed' : ''}`}
       >
-        <Globe className="w-4 h-4" style={{ color: currentNetworkConfig?.color }} />
-        <span className="text-white">{currentNetworkConfig?.name}</span>
-        <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        <Globe className={`w-4 h-4 ${isSwitching ? 'animate-spin' : ''}`} style={{ color: currentNetworkConfig?.color }} />
+        <span className="text-white">
+          {isSwitching ? 'Switching...' : currentNetworkConfig?.name}
+        </span>
+        {!isSwitching && (
+          <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        )}
       </button>
 
       {isOpen && (
@@ -60,7 +74,10 @@ export const NetworkSelector = ({ onNetworkChange }) => {
                 <div>
                   <div className="text-white font-medium">{network.name}</div>
                   <div className="text-gray-400 text-xs">
-                    {network.key === 'TESTNET' ? 'Test Network' : 'Production Network'}
+                    {selectedNetwork === network.key 
+                      ? (network.key === 'TESTNET' ? 'Test Network (Current)' : 'Production Network (Current)')
+                      : (network.key === 'TESTNET' ? 'Switch to Test Network' : 'Switch to Production Network')
+                    }
                   </div>
                 </div>
                 {selectedNetwork === network.key && (

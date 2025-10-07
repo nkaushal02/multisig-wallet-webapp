@@ -4,6 +4,8 @@
   "private": true,
   "dependencies": {
     "@mysten/bcs": "^1.8.0",
+    "@tanstack/react-query": "^5.90.2",
+    "@tanstack/react-query-devtools": "^5.90.2",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.0",

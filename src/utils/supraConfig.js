@@ -52,7 +52,7 @@ export const SUPRA_CONFIG = {
   CONSTANTS: {
     COOLING_PERIOD: 14400, // 4 hours in seconds
     FEE_BASIS_POINTS: 10000, // 100%
-    SUPRA_DECIMALS: 6,
+    SUPRA_DECIMALS: 8, // Supra uses 8 decimal places (100,000,000)
     MIN_THRESHOLD: 1,
     MAX_OWNERS: 50
   }

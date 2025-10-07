@@ -1,8 +1,9 @@
 import React from 'react';
-import { Shield, Users, TrendingUp, DollarSign } from 'lucide-react';
+import { Shield, Users, TrendingUp } from 'lucide-react';
 import { WalletAddress, TransactionHash } from '../../components/ui/AddressDisplay';
 import { FaucetButton, FaucetInfo } from '../../components/ui/Faucet';
 import { formatCurrency } from '../../utils/helpers';
+import WalletBalanceCard from './WalletBalanceCard';
 
 const StatCard = ({ icon: Icon, label, value, unit, color }) => {
   const colorClasses = {
@@ -27,7 +28,10 @@ const StatCard = ({ icon: Icon, label, value, unit, color }) => {
   );
 };
 
+
+
 export const WalletOverview = ({ wallet, networkName = 'testnet' }) => {
+  
   if (!wallet) {
     return (
       <div className="text-center py-12 text-gray-400">
@@ -75,18 +79,12 @@ export const WalletOverview = ({ wallet, networkName = 'testnet' }) => {
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard 
-          icon={DollarSign} 
-          label="Balance" 
-          value={wallet.balanceFormatted || formatCurrency(wallet.balance || 0)} 
-          unit="SUPRA" 
-          color="green" 
-        />
+        <WalletBalanceCard wallet={wallet} />
         <StatCard 
           icon={Shield} 
-          label="Threshold" 
-          value={`${typeof wallet.threshold === 'number' ? wallet.threshold : (typeof wallet.threshold === 'object' ? wallet.threshold.threshold || 0 : 0)}/${wallet.owners?.length || 0}`} 
-          unit="Signatures" 
+          label="Signatures" 
+          value={typeof wallet.threshold === 'number' ? wallet.threshold : (typeof wallet.threshold === 'object' ? wallet.threshold.threshold || 0 : 0)} 
+          unit="Required" 
           color="purple" 
         />
         <StatCard 

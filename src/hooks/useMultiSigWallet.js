@@ -33,70 +33,140 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
         
         const walletDetails = [];
 
-        for (const walletAddress of validAddresses) {
-          let walletInfo = { success: false };
-          let owners = { success: false, data: ['Unknown'] };
-          let threshold = { success: false, data: 1 };
-          let balance = { success: false, data: 0 };
-          let pendingTxs = { success: false, data: [] };
-          let transferLimitInfo = { success: false, data: null };
+        try {
+          // Use the new batch function to get wallet info for all addresses at once - much more efficient!
+          console.log('Loading wallet data for addresses:', validAddresses);
+          
+          const [walletsInfoResult, ownersResults, balanceResults] = await Promise.all([
+            supraApi.getWalletsInfo(validAddresses).catch(() => ({ success: false, data: [] })),
+            Promise.all(validAddresses.map(addr => 
+              supraApi.getOwners(addr).catch(() => ({ success: false, data: { owners: ['Unknown'], ownerCount: 1 } }))
+            )),
+            Promise.all(validAddresses.map(addr => 
+              supraApi.getWalletBalance(addr).catch(() => ({ success: false, data: 0 }))
+            ))
+          ]);
 
-          try {
-            [walletInfo, owners, threshold, balance] = await Promise.all([
-              supraApi.getWalletInfo(walletAddress).catch(() => ({ success: false })),
-              supraApi.getOwners(walletAddress).catch(() => ({ success: false, data: { owners: ['Unknown'], ownerCount: 1 } })),
-              supraApi.getThreshold(walletAddress).catch(() => ({ success: false, data: { threshold: 1, thresholdText: '1 signature required' } })),
-              supraApi.getWalletBalance(walletAddress).catch(() => ({ success: false, data: 0 }))
-            ]);
+          console.log('Batch wallet info result:', walletsInfoResult);
 
-
+          for (let i = 0; i < validAddresses.length; i++) {
+            const walletAddress = validAddresses[i];
+            const walletInfo = walletsInfoResult.success && walletsInfoResult.data[i] ? walletsInfoResult.data[i] : null;
+            const owners = ownersResults[i];
+            const balance = balanceResults[i];
             
-            pendingTxs = await supraApi.getPendingTransactions(walletAddress).catch(() => ({ success: false, data: [] }));
-            transferLimitInfo = await supraApi.getTransferLimitInfo(walletAddress).catch(() => ({ success: false, data: null }));
+            console.log(`Processing wallet ${i} (${walletAddress}):`, {
+              walletInfo,
+              hasWalletInfo: !!walletInfo,
+              ownersSuccess: owners.success,
+              balanceSuccess: balance.success
+            });
             
-            walletDetails.push({
-              address: walletAddress,
-              name: `MultiSig Wallet ${walletAddress.slice(0, 8)}...`,
-              owners: (owners.success && owners.data?.owners && Array.isArray(owners.data.owners)) ? owners.data.owners : ['Unknown'],
-              threshold: Number(threshold.success && threshold.data?.threshold ? threshold.data.threshold : 1),
-              balance: balance.success ? balance.data : 0,
-              limit: transferLimitInfo.success ? (transferLimitInfo.data ? transferLimitInfo.data.limit : 0) : 0,
-              balanceFormatted: supraApi.formatSupraAmount(balance.success ? balance.data : 0),
-              balanceRaw: balance.success ? balance.data : 0,
-              pendingTransactions: pendingTxs.success ? (pendingTxs.data ? pendingTxs.data.length : 0) : 0,
-              transferLimit: transferLimitInfo.success ? (transferLimitInfo.data ? transferLimitInfo.data.limit : 0) : 0,
-              transferLimitFormatted: transferLimitInfo.success ? supraApi.formatSupraAmount(transferLimitInfo.data ? transferLimitInfo.data.limit : 0) : '0',
-              coolingPeriod: transferLimitInfo.success ? (transferLimitInfo.data ? transferLimitInfo.data.cooling_period : null) : null,
-              info: walletInfo.success ? walletInfo.data : null,
-              walletId: walletAddress.slice(-8),
-              cooling: false,
-              errors: {
-                walletInfo: !walletInfo.success,
-                owners: !owners.success,
-                threshold: !threshold.success,
-                balance: !balance.success
-              }
-            });
-          } catch (walletError) {
-            walletDetails.push({
-              address: walletAddress,
-              name: `MultiSig Wallet ${walletAddress.slice(0, 8)}...`,
-              owners: ['Error loading'],
-              threshold: 1,
-              balance: 0,
-              balanceFormatted: '0 SUPRA',
-              balanceRaw: 0,
-              pendingTransactions: 0,
-              transferLimit: 0,
-              transferLimitFormatted: '0 SUPRA',
-              coolingPeriod: null,
-              info: null,
-              walletId: walletAddress.slice(-8),
-              cooling: false,
-              errors: {
-                general: walletError.message
-              }
-            });
+            try {
+              // Get additional data for each wallet
+              const [pendingTxs, transferLimitInfo] = await Promise.all([
+                supraApi.getPendingTransactions(walletAddress).catch(() => ({ success: false, data: [] })),
+                supraApi.getTransferLimitInfo(walletAddress).catch(() => ({ success: false, data: null }))
+              ]);
+              
+              walletDetails.push({
+                address: walletAddress,
+                name: `MultiSig Wallet ${walletAddress.slice(0, 8)}...`,
+                owners: (owners.success && owners.data?.owners && Array.isArray(owners.data.owners)) ? owners.data.owners : ['Unknown'],
+                threshold: walletInfo ? walletInfo.threshold : 1,
+                balance: balance.success ? balance.data : 0,
+                limit: walletInfo ? walletInfo.transferLimit : (transferLimitInfo.success ? (transferLimitInfo.data ? transferLimitInfo.data.limit : 0) : 0),
+                balanceFormatted: balance.success && balance.formatted ? balance.formatted : supraApi.formatSupraBalance(balance.success ? balance.data : 0),
+                balanceRaw: balance.success ? balance.data : 0,
+                pendingTransactions: pendingTxs.success ? (pendingTxs.data ? pendingTxs.data.length : 0) : 0,
+                transferLimit: walletInfo ? walletInfo.transferLimit : (transferLimitInfo.success ? (transferLimitInfo.data ? transferLimitInfo.data.limit : 0) : 0),
+                transferLimitFormatted: walletInfo ? walletInfo.transferLimitFormatted : (transferLimitInfo.success ? supraApi.formatSupraAmount(transferLimitInfo.data ? transferLimitInfo.data.limit : 0) : supraApi.formatSupraAmount(0)),
+                coolingPeriod: walletInfo ? walletInfo.coolingPeriodEnd : (transferLimitInfo.success ? (transferLimitInfo.data ? transferLimitInfo.data.cooling_period : null) : null),
+                cooling: walletInfo ? walletInfo.isInCoolingPeriod : false,
+                info: walletInfo,
+                walletId: walletInfo ? walletInfo.walletId.toString() : walletAddress.slice(-8),
+                errors: {
+                  walletInfo: !walletInfo,
+                  owners: !owners.success,
+                  balance: !balance.success
+                }
+              });
+            } catch (walletError) {
+              walletDetails.push({
+                address: walletAddress,
+                name: `MultiSig Wallet ${walletAddress.slice(0, 8)}...`,
+                owners: ['Error loading'],
+                threshold: 1,
+                balance: 0,
+                balanceFormatted: supraApi.formatSupraBalance(0),
+                balanceRaw: 0,
+                pendingTransactions: 0,
+                transferLimit: 0,
+                transferLimitFormatted: supraApi.formatSupraAmount(0),
+                coolingPeriod: null,
+                info: null,
+                walletId: walletAddress.slice(-8),
+                cooling: false,
+                errors: {
+                  general: walletError.message
+                }
+              });
+            }
+          }
+        } catch (batchError) {
+          console.error('Batch wallet loading failed, falling back to individual calls:', batchError);
+          
+                    // Fallback to individual calls if batch fails
+          for (const walletAddress of validAddresses) {
+            try {
+              const [owners, walletInfo, balance] = await Promise.all([
+                supraApi.getOwners(walletAddress).catch(() => ({ success: false, data: null })),
+                supraApi.getWalletInfo(walletAddress).catch(() => ({ success: false, data: null })), 
+                supraApi.getWalletBalance(walletAddress).catch(() => ({ success: false, data: 0 }))
+              ]);
+              
+              walletDetails.push({
+                address: walletAddress,
+                name: `MultiSig Wallet ${walletAddress.slice(0, 8)}...`,
+                owners: (owners.success && owners.data?.owners && Array.isArray(owners.data.owners)) ? owners.data.owners : ['Unknown'],
+                threshold: walletInfo.success && walletInfo.data ? walletInfo.data.threshold : 1,
+                balance: balance.success ? balance.data : 0,
+                balanceFormatted: balance.success && balance.formatted ? balance.formatted : supraApi.formatSupraBalance(balance.success ? balance.data : 0),
+                balanceRaw: balance.success ? balance.data : 0,
+                pendingTransactions: 0,
+                transferLimit: walletInfo.success && walletInfo.data ? walletInfo.data.transferLimit : 0,
+                transferLimitFormatted: walletInfo.success && walletInfo.data ? supraApi.formatSupraAmount(walletInfo.data.transferLimit) : supraApi.formatSupraAmount(0),
+                coolingPeriod: null,
+                cooling: false,
+                info: walletInfo.success ? walletInfo.data : null,
+                walletId: walletAddress.slice(-8),
+                errors: {
+                  walletInfo: !walletInfo.success,
+                  owners: !owners.success,
+                  balance: !balance.success
+                }
+              });
+            } catch (individualError) {
+              walletDetails.push({
+                address: walletAddress,
+                name: `MultiSig Wallet ${walletAddress.slice(0, 8)}...`,
+                owners: ['Error loading'],
+                threshold: 1,
+                balance: 0,
+                balanceFormatted: supraApi.formatSupraBalance(0),
+                balanceRaw: 0,
+                pendingTransactions: 0,
+                transferLimit: 0,
+                transferLimitFormatted: supraApi.formatSupraAmount(0),
+                coolingPeriod: null,
+                info: null,
+                walletId: walletAddress.slice(-8),
+                cooling: false,
+                errors: {
+                  general: individualError.message
+                }
+              });
+            }
           }
         }
         

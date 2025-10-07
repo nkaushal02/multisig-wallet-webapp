@@ -37,7 +37,7 @@ export const TransactionModal = ({ isOpen, onClose, onSubmit }) => {
             label="Coin Type" 
             value={formData.coinType} 
             onChange={(e) => setFormData({...formData, coinType: e.target.value})} 
-            options={['0x1::supra_coin::SupraCoin', 'USDT', 'USDC']} 
+            options={['0x1::supra_coin::SupraCoin']} 
           />
           <FormTextarea 
             label="Description (Optional)" 

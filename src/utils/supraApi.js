@@ -233,17 +233,23 @@ class SupraMultiSigAPI {
     this.ensureInitialized();
     try {
       const moduleAddresses = this.getModuleAddresses();
+      
+      // Ensure data is always an array (vector<u8> in Move)
+      const dataArray = Array.isArray(data) ? data : [];
+      
+      // Pass RAW values - no serialization here
       const payload = {
         function: `${moduleAddresses.MULTISIG_TRANSACTIONS}::submit_transaction`,
         type_arguments: [coinType],
         arguments: [
-          walletAddress,
-          destination,
-          amount.toString(),
-          data
+          walletAddress,  // Should be address string like '0x123...'
+          destination,    // Should be address string like '0x456...'
+          amount,         // Should be number like 500000 (NOT string)
+          dataArray       // Should be array like [] or [1, 2, 3] for vector<u8>
         ]
       };
 
+      // Submit transaction to blockchain
       const result = await this.client.submitTransaction(walletSubmitFn, payload);
       await this.client.waitForTransaction(result.hash);
       
@@ -478,16 +484,32 @@ class SupraMultiSigAPI {
       });
       
       // Parse vector<address> response - List of owner addresses
+      // Expected format: result = [["0x...", "0x..."]] where result[0] is the owners array
       let ownerAddresses = [];
-      if (result && Array.isArray(result) && result[0] && Array.isArray(result[0])) {
-        // Case: result[0] is an array containing the owners array
-        ownerAddresses = result[0][0] && Array.isArray(result[0][0]) ? result[0][0] : result[0];
-      } else if (result && result[0] && Array.isArray(result[0])) {
-        ownerAddresses = result[0];
-      } else if (result && Array.isArray(result)) {
-        ownerAddresses = result;
-      } else if (result && result.result && Array.isArray(result.result)) {
-        ownerAddresses = result.result;
+      
+      if (result && Array.isArray(result) && result.length > 0) {
+        if (Array.isArray(result[0])) {
+          // Standard case: result[0] contains the array of owners
+          // API response: {"result": [["0x...", "0x..."]]}
+          ownerAddresses = result[0];
+        } else {
+          // Fallback: result is directly the array of owners
+          // API response: {"result": ["0x...", "0x..."]}
+          ownerAddresses = result;
+        }
+      } else if (result && result.result && Array.isArray(result.result) && result.result.length > 0) {
+        if (Array.isArray(result.result[0])) {
+          // Alternative format: result.result[0] contains the owners
+          ownerAddresses = result.result[0];
+        } else {
+          // Alternative format: result.result is directly the array
+          ownerAddresses = result.result;
+        }
+      }
+      
+      // Ensure we have a valid array
+      if (!Array.isArray(ownerAddresses)) {
+        ownerAddresses = [];
       }
       
       return { 
@@ -611,6 +633,76 @@ class SupraMultiSigAPI {
     }
   }
 
+  async getWalletsInfo(walletAddresses) {
+    this.ensureInitialized();
+    try {
+      console.log('getWalletsInfo called with addresses:', walletAddresses);
+      const moduleAddresses = this.getModuleAddresses();
+      console.log('Using function:', `${moduleAddresses.MULTISIG_WALLET}::get_wallets_info`);
+      
+      const result = await this.client.view({
+        function: `${moduleAddresses.MULTISIG_WALLET}::get_wallets_info`,
+        type_arguments: [],
+        arguments: [walletAddresses]
+      });
+      
+      console.debug('getWalletsInfo raw result:', result);
+      
+      // Parse the response which is an array of wallet info objects
+      let walletsInfo = [];
+      let walletInfoArray = null;
+      
+      // Handle different response structures
+      if (result && result.result && Array.isArray(result.result) && result.result[0] && Array.isArray(result.result[0])) {
+        // Structure: { result: [[{wallet1}, {wallet2}]] }
+        walletInfoArray = result.result[0];
+      } else if (result && Array.isArray(result) && result[0] && Array.isArray(result[0])) {
+        // Structure: [[{wallet1}, {wallet2}]]
+        walletInfoArray = result[0];
+      } else if (result && result.result && Array.isArray(result.result)) {
+        // Structure: { result: [{wallet1}, {wallet2}] }
+        walletInfoArray = result.result;
+      } else if (result && Array.isArray(result)) {
+        // Structure: [{wallet1}, {wallet2}]
+        walletInfoArray = result;
+      }
+      
+      console.debug('Extracted wallet info array:', walletInfoArray);
+      
+      if (walletInfoArray && Array.isArray(walletInfoArray)) {
+        walletsInfo = walletInfoArray.map((walletInfoObj, index) => {
+          const walletAddress = walletAddresses[index];
+          
+          console.debug(`Processing wallet ${index}:`, walletInfoObj);
+          
+          return {
+            address: walletAddress,
+            walletId: parseInt(walletInfoObj.wallet_id || 0),
+            threshold: parseInt(walletInfoObj.threshold || 1),
+            ownerCount: parseInt(walletInfoObj.owner_count || 0),
+            transactionCount: parseInt(walletInfoObj.transaction_count || 0),
+            transferLimit: parseInt(walletInfoObj.transfer_limit || 0),
+            defaultTransferLimit: parseInt(walletInfoObj.default_transfer_limit || 0),
+            limitIncreaseAt: parseInt(walletInfoObj.limit_increase_at || 0),
+            limitRevertAt: parseInt(walletInfoObj.limit_revert_at || 0),
+            coolingPeriodEnd: parseInt(walletInfoObj.cooling_period_end || 0),
+            // Additional computed fields for convenience
+            isInCoolingPeriod: parseInt(walletInfoObj.cooling_period_end || 0) > Math.floor(Date.now() / 1000),
+            transferLimitFormatted: this.formatSupraAmount(parseInt(walletInfoObj.transfer_limit || 0)),
+            defaultTransferLimitFormatted: this.formatSupraAmount(parseInt(walletInfoObj.default_transfer_limit || 0))
+          };
+        });
+      }
+      
+      console.debug('getWalletsInfo parsed result:', walletsInfo);
+      
+      return { success: true, data: walletsInfo };
+    } catch (error) {
+      console.error('getWalletsInfo error:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
   async getWalletBalance(walletAddress, coinType = '0x1::supra_coin::SupraCoin') {
     this.ensureInitialized();
     try {
@@ -621,13 +713,27 @@ class SupraMultiSigAPI {
         arguments: [walletAddress]
       });
       
+      console.debug('getWalletBalance raw result:', result);
+      
       let balance = 0;
-      if (result && Array.isArray(result) && result[0] !== undefined && result[0] !== null) {
+      
+      // Handle response structure: {"result":["500000000"]}
+      if (result && result.result && Array.isArray(result.result) && result.result[0] !== undefined) {
+        const parsed = parseInt(result.result[0]);
+        balance = isNaN(parsed) ? 0 : parsed;
+      } else if (result && Array.isArray(result) && result[0] !== undefined && result[0] !== null) {
         const parsed = parseInt(result[0]);
         balance = isNaN(parsed) ? 0 : parsed;
       }
       
-      return { success: true, data: balance };
+      console.debug('getWalletBalance parsed balance:', balance);
+      
+      return { 
+        success: true, 
+        data: balance,
+        // Also provide formatted version
+        formatted: this.formatSupraAmount(balance)
+      };
     } catch (error) {
       console.error('getWalletBalance error:', error);
       return { success: false, error: error.message };
@@ -782,7 +888,26 @@ class SupraMultiSigAPI {
 
   // Utility functions
   formatSupraAmount(amount) {
-    return (amount / Math.pow(10, CONSTANTS.SUPRA_DECIMALS)).toFixed(6);
+    // Handle invalid input
+    if (amount === undefined || amount === null || isNaN(amount)) {
+      return '0.000000 Supra';
+    }
+    
+    const numericAmount = Number(amount);
+    const formattedAmount = (numericAmount / Math.pow(10, CONSTANTS.SUPRA_DECIMALS)).toFixed(6);
+    return `${formattedAmount} Supra`;
+  }
+
+  formatSupraBalance(amount) {
+    // Handle invalid input
+    if (amount === undefined || amount === null || isNaN(amount)) {
+      return '0.000000 Supra';
+    }
+    
+    // Use consistent decimal places with formatSupraAmount
+    const numericAmount = Number(amount);
+    const formattedAmount = (numericAmount / Math.pow(10, CONSTANTS.SUPRA_DECIMALS)).toFixed(6);
+    return `${formattedAmount} Supra`;
   }
 
   parseSupraAmount(amount) {
@@ -856,4 +981,12 @@ class SupraMultiSigAPI {
 
 // Export singleton instance
 export const supraApi = new SupraMultiSigAPI();
+
+// Export commonly used functions for direct access
+export const getWalletBalance = (walletAddress, network = null) => supraApi.getWalletBalance(walletAddress);
+export const getWalletInfo = (walletAddress, network = null) => supraApi.getWalletInfo(walletAddress);
+export const getOwners = (walletAddress, network = null) => supraApi.getOwners(walletAddress);
+export const getThreshold = (walletAddress, network = null) => supraApi.getThreshold(walletAddress);
+export const formatSupraBalance = (amount) => supraApi.formatSupraBalance(amount);
+
 export default supraApi;

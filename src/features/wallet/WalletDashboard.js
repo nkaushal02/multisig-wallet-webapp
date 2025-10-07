@@ -3,6 +3,7 @@ import { Plus, TrendingUp, Send, Users, Calendar, Settings, Wallet } from 'lucid
 import { Button, EmptyState, LoadingState } from '../../components/ui';
 import { WalletCard } from './WalletCard';
 import { WalletTabs } from './WalletTabs';
+import { getCurrentNetwork } from '../../utils/supraConfig';
 
 export const WalletDashboard = ({ 
   myWallets, 
@@ -14,6 +15,7 @@ export const WalletDashboard = ({
   onNewSubscription,
 }) => {
   const [activeTab, setActiveTab] = useState('overview');
+  const currentNetwork = getCurrentNetwork().toLowerCase(); // Convert to lowercase for consistency
 
   const tabs = [
     { id: 'overview', label: 'Overview', icon: TrendingUp },
@@ -51,6 +53,7 @@ export const WalletDashboard = ({
               <WalletCard
                 key={idx}
                 wallet={wallet}
+                network={currentNetwork}
                 isSelected={selectedWallet?.address === wallet.address}
                 onClick={() => onSelectWallet(wallet)}
               />
