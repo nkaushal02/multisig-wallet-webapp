@@ -10,8 +10,11 @@ import { WalletSettings } from './WalletSettings';
 export const WalletTabs = ({ 
   activeTab, 
   selectedWallet, 
+  transactions,
   onNewTransaction, 
-  onNewSubscription 
+  onNewSubscription,
+  onConfirmTransaction,
+  onExecuteTransaction
 }) => {
   const renderTabContent = () => {
     // If no wallet is selected, show empty state
@@ -36,7 +39,15 @@ export const WalletTabs = ({
           />
         );
       case 'transactions':
-        return <TransactionsList wallet={selectedWallet} onNewTransaction={onNewTransaction} />;
+        return (
+          <TransactionsList 
+            wallet={selectedWallet} 
+            transactions={transactions}
+            onNewTransaction={onNewTransaction}
+            onConfirm={onConfirmTransaction}
+            onExecute={onExecuteTransaction}
+          />
+        );
       case 'governance':
         return <GovernanceList wallet={selectedWallet} />;
       case 'subscriptions':

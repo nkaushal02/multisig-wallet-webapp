@@ -9,10 +9,12 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
   const [proposals, setProposals] = useState([]);
 
   const loadUserWallets = useCallback(async () => {
+    console.log('Loading user wallets for address:', connectedAddress);
     setIsLoading(true);
     
     try {
       if (!connectedAddress) {
+        console.log('No connected address, clearing wallets');
         setMyWallets([]);
         return;
       }
@@ -170,31 +172,43 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
           }
         }
         
+        console.log('Successfully loaded', walletDetails.length, 'wallets');
         setMyWallets(walletDetails);
-        
-        if (walletDetails.length > 0 && !selectedWallet) {
-          setSelectedWallet(walletDetails[0]);
-        }
       } else {
+        console.log('No wallets found for address');
         setMyWallets([]);
       }
       
     } catch (error) {
+      console.error('Error loading user wallets:', error);
       setMyWallets([]);
     } finally {
       setIsLoading(false);
     }
-  }, [connectedAddress, selectedWallet]);
+  }, [connectedAddress]);
 
   const loadWalletTransactions = useCallback(async () => {
-    if (!selectedWallet) return;
+    if (!selectedWallet) {
+      console.log('No selected wallet for loading transactions');
+      return;
+    }
 
+    console.log('Loading transactions for wallet:', selectedWallet.address);
+    
     try {
       const result = await supraApi.getAllTransactions(selectedWallet.address);
+      console.log('Transactions API result:', result);
+      
       if (result.success) {
+        console.log('Setting transactions data:', result.data);
         setTransactions(result.data || []);
+      } else {
+        console.log('Transactions API failed:', result.error);
+        setTransactions([]);
       }
     } catch (error) {
+      console.error('Error loading transactions:', error);
+      setTransactions([]);
     }
   }, [selectedWallet]);
 
@@ -221,12 +235,26 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
     }
   }, [connectedAddress, signer, loadUserWallets]);
 
+  // Load tab data when wallet selection changes (transactions, proposals)
   useEffect(() => {
     if (selectedWallet) {
+      console.log('Selected wallet changed, loading tab data for:', selectedWallet.address);
       loadWalletTransactions();
       loadWalletProposals();
+    } else {
+      console.log('No wallet selected, clearing tab data');
+      setTransactions([]);
+      setProposals([]);
     }
   }, [selectedWallet, loadWalletTransactions, loadWalletProposals]);
+
+  // Auto-select first wallet when wallets are loaded and no wallet is selected
+  useEffect(() => {
+    if (myWallets.length > 0 && !selectedWallet) {
+      console.log('Auto-selecting first wallet:', myWallets[0]);
+      setSelectedWallet(myWallets[0]);
+    }
+  }, [myWallets, selectedWallet]);
 
   const createWallet = async (walletData) => {
     if (!signer) {
@@ -276,10 +304,17 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
     try {
       const amount = supraApi.parseSupraAmount(parseFloat(transactionData.amount));
       
+      // Fix field name mismatch: TransactionModal uses 'destination', not 'recipient'
+      const destinationAddress = transactionData.destination || transactionData.recipient;
+      
+      if (!destinationAddress) {
+        return { success: false, error: 'Destination address is required' };
+      }
+      
       const result = await supraApi.submitTransaction(
         walletSubmitTransaction,
         selectedWallet.address,
-        transactionData.recipient,
+        destinationAddress,
         amount,
         transactionData.coinType || '0x1::supra_coin::SupraCoin',
         []

@@ -71,9 +71,15 @@ export const Button = ({
     lg: 'px-6 py-3 text-lg',
   };
 
+  const handleClick = (e) => {
+    if (onClick && typeof onClick === 'function') {
+      onClick(e);
+    }
+  };
+
   return (
     <button
-      onClick={onClick}
+      onClick={handleClick}
       disabled={disabled}
       className={`${variants[variant]} ${sizes[size]} ${disabled ? 'opacity-50 cursor-not-allowed' : ''} ${className}`}
       {...props}

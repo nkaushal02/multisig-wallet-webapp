@@ -8,11 +8,19 @@ export const TransactionModal = ({ isOpen, onClose, onSubmit }) => {
     coinType: '0x1::supra_coin::SupraCoin', 
     description: '' 
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = () => {
-    onSubmit(formData);
-    setFormData({ destination: '', amount: '', coinType: '0x1::supra_coin::SupraCoin', description: '' });
-    onClose();
+  const handleSubmit = async () => {
+    setIsSubmitting(true);
+    try {
+      await onSubmit(formData);
+      setFormData({ destination: '', amount: '', coinType: '0x1::supra_coin::SupraCoin', description: '' });
+      onClose();
+    } catch (error) {
+      // Error will be handled by parent component
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -47,11 +55,11 @@ export const TransactionModal = ({ isOpen, onClose, onSubmit }) => {
           />
         </div>
         <div className="flex space-x-4 mt-6">
-          <Button onClick={onClose} variant="secondary" className="flex-1">
+          <Button onClick={onClose} variant="secondary" className="flex-1" disabled={isSubmitting}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} className="flex-1">
-            Submit
+          <Button onClick={handleSubmit} className="flex-1" disabled={isSubmitting}>
+            {isSubmitting ? 'Processing...' : 'Submit'}
           </Button>
         </div>
       </div>

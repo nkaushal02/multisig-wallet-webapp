@@ -5,8 +5,9 @@ import { SUPRA_CONFIG, getNetworkConfig, getCurrentNetwork, getContractAddresses
 
 // Real Supra RPC Client implementation
 class SupraRpcClient {
-  constructor(rpcUrl) {
+  constructor(rpcUrl, networkConfig = null) {
     this.rpcUrl = rpcUrl;
+    this.networkConfig = networkConfig;
   }
 
   async submitTransaction(walletSubmitFn, payload) {
@@ -31,7 +32,7 @@ class SupraRpcClient {
       
       while (attempts < maxAttempts) {
         try {
-          const response = await fetch(`${this.rpcUrl}/rpc/v1/transactions/by_hash/${txHash}`);
+          const response = await fetch(`${this.rpcUrl}/rpc/v3/transactions/${txHash}`);
           
           if (response.ok) {
             const txData = await response.json();
@@ -51,6 +52,126 @@ class SupraRpcClient {
       return { success: true };
     } catch (error) {
       throw new Error(`Wait for transaction failed: ${error.message}`);
+    }
+  }
+
+  async checkTransactionStatus(txHash, onStatusUpdate = null) {
+    try {
+      let attempts = 0;
+      const maxAttempts = 30; // 30 seconds timeout
+      
+      while (attempts < maxAttempts) {
+        try {
+          const response = await fetch(`${this.rpcUrl}/rpc/v3/transactions/${txHash}`);
+          
+          if (response.ok) {
+            const txData = await response.json();
+            
+            console.log(`Transaction status check attempt ${attempts + 1}:`, txData);
+            
+            // Check for definitive status from Supra response
+            let finalStatus = null;
+            let statusMessage = '';
+            
+            // Check various possible status fields from Supra response
+            if (txData.status === 'Success' || txData.status === 'success') {
+              finalStatus = 'success';
+              statusMessage = 'Transaction confirmed successfully';
+            } else if (txData.status === 'Failed' || txData.status === 'failed' || txData.status === 'Failure') {
+              finalStatus = 'failed';
+              statusMessage = 'Transaction failed';
+            } else if (txData.success === true) {
+              finalStatus = 'success';
+              statusMessage = 'Transaction confirmed successfully';
+            } else if (txData.success === false) {
+              finalStatus = 'failed';
+              statusMessage = 'Transaction failed';
+            } else if (txData.vm_status && txData.vm_status.includes('Executed')) {
+              finalStatus = 'success';
+              statusMessage = 'Transaction executed successfully';
+            } else if (txData.vm_status && txData.vm_status.includes('Failed')) {
+              finalStatus = 'failed';
+              statusMessage = 'Transaction execution failed';
+            }
+            
+            // If we have a definitive status, return immediately
+            if (finalStatus) {
+              let explorerUrl = '';
+              if (this.networkConfig && this.networkConfig.explorerUrl) {
+                explorerUrl = `${this.networkConfig.explorerUrl}/tx/${txHash}`;
+              }
+              
+              // Call final status update callback
+              if (onStatusUpdate) {
+                onStatusUpdate({
+                  attempt: attempts + 1,
+                  maxAttempts,
+                  status: finalStatus,
+                  message: statusMessage,
+                  explorerUrl: explorerUrl,
+                  data: txData,
+                  final: true
+                });
+              }
+              
+              return { 
+                success: finalStatus === 'success', 
+                status: finalStatus,
+                message: statusMessage,
+                explorerUrl: explorerUrl,
+                data: txData,
+                confirmed: true 
+              };
+            }
+            
+            // Still pending - call status update callback
+            if (onStatusUpdate) {
+              onStatusUpdate({
+                attempt: attempts + 1,
+                maxAttempts,
+                status: 'pending',
+                message: 'Waiting for transaction confirmation...',
+                data: txData
+              });
+            }
+          }
+        } catch (e) {
+          console.log(`Transaction status check error on attempt ${attempts + 1}:`, e.message);
+          // Continue polling on error
+        }
+        
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        attempts++;
+      }
+      
+      // Timeout reached - still provide explorer link
+      let explorerUrl = '';
+      if (this.networkConfig && this.networkConfig.explorerUrl) {
+        explorerUrl = `${this.networkConfig.explorerUrl}/tx/${txHash}`;
+      }
+      
+      return { 
+        success: false, 
+        status: 'timeout',
+        error: 'Transaction confirmation timeout - please check manually',
+        message: 'Transaction status check timed out. Please verify status manually.',
+        explorerUrl: explorerUrl,
+        confirmed: false 
+      };
+    } catch (error) {
+      let explorerUrl = '';
+      if (this.networkConfig && this.networkConfig.explorerUrl) {
+        explorerUrl = `${this.networkConfig.explorerUrl}/tx/${txHash}`;
+      }
+      
+      return { 
+        success: false, 
+        status: 'error',
+        error: error.message,
+        message: 'Error checking transaction status',
+        explorerUrl: explorerUrl,
+        confirmed: false 
+      };
     }
   }
 
@@ -153,7 +274,7 @@ class SupraMultiSigAPI {
       const networkConfig = getNetworkConfig(network);
       
       // Use real Supra RPC client for blockchain interactions
-      this.client = new SupraRpcClient(networkConfig.rpcUrl);
+      this.client = new SupraRpcClient(networkConfig.rpcUrl, networkConfig);
       this.isInitialized = true;
       this.currentNetwork = network;
       
@@ -251,12 +372,12 @@ class SupraMultiSigAPI {
 
       // Submit transaction to blockchain
       const result = await this.client.submitTransaction(walletSubmitFn, payload);
-      await this.client.waitForTransaction(result.hash);
       
       return { 
         success: true, 
         txHash: result.hash,
-        transactionId: result.events?.[0]?.data?.tx_id
+        transactionId: result.events?.[0]?.data?.tx_id,
+        needsStatusCheck: true
       };
     } catch (error) {
       return { success: false, error: error.message };
@@ -322,6 +443,21 @@ class SupraMultiSigAPI {
       return { success: true, txHash: result.hash };
     } catch (error) {
       return { success: false, error: error.message };
+    }
+  }
+
+  // Transaction Status Checking
+  async checkTransactionStatus(txHash, onStatusUpdate = null) {
+    this.ensureInitialized();
+    try {
+      // Delegate to the RPC client's checkTransactionStatus method
+      return await this.client.checkTransactionStatus(txHash, onStatusUpdate);
+    } catch (error) {
+      return { 
+        success: false, 
+        error: error.message,
+        confirmed: false 
+      };
     }
   }
 
@@ -534,15 +670,27 @@ class SupraMultiSigAPI {
         arguments: [walletAddress]
       });
       
+      console.log('getThreshold raw API response:', result);
+      
       // Parse u64 response - Required signatures threshold
       let threshold = 1; // Default to 1 instead of 0
-      if (result && Array.isArray(result) && result[0] !== undefined && result[0] !== null) {
+      
+      // Handle different response structures
+      if (result && result.result && Array.isArray(result.result) && result.result[0] !== undefined && result.result[0] !== null) {
+        // Standard response format: { result: ["2"] }
+        const parsed = parseInt(result.result[0]);
+        threshold = isNaN(parsed) ? 1 : parsed;
+      } else if (result && Array.isArray(result) && result[0] !== undefined && result[0] !== null) {
+        // Alternative format: ["2"]
         const parsed = parseInt(result[0]);
         threshold = isNaN(parsed) ? 1 : parsed;
       } else if (result !== undefined && result !== null) {
+        // Direct value format
         const parsed = parseInt(result);
         threshold = isNaN(parsed) ? 1 : parsed;
       }
+      
+      console.log('getThreshold processed threshold:', threshold);
       
       return { 
         success: true, 
@@ -552,6 +700,7 @@ class SupraMultiSigAPI {
         }
       };
     } catch (error) {
+      console.error('getThreshold error:', error);
       return { success: false, error: error.message };
     }
   }
@@ -765,9 +914,25 @@ class SupraMultiSigAPI {
         type_arguments: [],
         arguments: [walletAddress]
       });
-      return { success: true, data: result[0] };
+      
+      console.log('getPendingTransactions raw API response:', result);
+      
+      // Handle the response structure: { "result": [[ { tx1 }, { tx2 } ]] }
+      let transactionsData = null;
+      
+      if (result && result.result && Array.isArray(result.result)) {
+        // Standard response format: { result: [[transactions]] }
+        transactionsData = result.result;
+      } else if (result && Array.isArray(result)) {
+        // Alternative format: [[transactions]]
+        transactionsData = result;
+      }
+      
+      console.log('getPendingTransactions processed data:', transactionsData);
+      
+      return { success: true, data: transactionsData || [] };
     } catch (error) {
-
+      console.error('getPendingTransactions error:', error);
       return { success: false, error: error.message };
     }
   }
@@ -781,9 +946,25 @@ class SupraMultiSigAPI {
         type_arguments: [],
         arguments: [walletAddress]
       });
-      return { success: true, data: result[0] };
+      
+      console.log('getAllTransactions raw API response:', result);
+      
+      // Handle the response structure: { "result": [[ { tx1 }, { tx2 } ]] }
+      let transactionsData = null;
+      
+      if (result && result.result && Array.isArray(result.result)) {
+        // Standard response format: { result: [[transactions]] }
+        transactionsData = result.result;
+      } else if (result && Array.isArray(result)) {
+        // Alternative format: [[transactions]]
+        transactionsData = result;
+      }
+      
+      console.log('getAllTransactions processed data:', transactionsData);
+      
+      return { success: true, data: transactionsData || [] };
     } catch (error) {
-
+      console.error('getAllTransactions error:', error);
       return { success: false, error: error.message };
     }
   }
@@ -861,9 +1042,42 @@ class SupraMultiSigAPI {
         type_arguments: [],
         arguments: [walletAddress]
       });
-      return { success: true, data: result[0] };
+      
+      console.log('getTransferLimitInfo raw API response:', result);
+      
+      // Handle the response structure: { "result": [{ limit_info }] }
+      let limitInfoData = null;
+      
+      if (result && result.result && Array.isArray(result.result) && result.result[0]) {
+        // Standard response format: { result: [{ limit_info }] }
+        limitInfoData = result.result[0];
+      } else if (result && Array.isArray(result) && result[0]) {
+        // Alternative format: [{ limit_info }]
+        limitInfoData = result[0];
+      }
+      
+      // Parse and format the limit info data
+      if (limitInfoData) {
+        const parsedData = {
+          transferLimit: parseInt(limitInfoData.transfer_limit || 0),
+          defaultTransferLimit: parseInt(limitInfoData.default_transfer_limit || 0),
+          limitIncreaseAt: parseInt(limitInfoData.limit_increase_at || 0),
+          limitRevertAt: parseInt(limitInfoData.limit_revert_at || 0),
+          coolingPeriodEnd: parseInt(limitInfoData.cooling_period_end || 0),
+          isCooling: limitInfoData.is_cooling === true,
+          // Additional computed fields for convenience
+          isInCoolingPeriod: parseInt(limitInfoData.cooling_period_end || 0) > Math.floor(Date.now() / 1000),
+          transferLimitFormatted: this.formatSupraAmount(parseInt(limitInfoData.transfer_limit || 0)),
+          defaultTransferLimitFormatted: this.formatSupraAmount(parseInt(limitInfoData.default_transfer_limit || 0))
+        };
+        
+        console.log('getTransferLimitInfo processed data:', parsedData);
+        return { success: true, data: parsedData };
+      }
+      
+      return { success: true, data: limitInfoData || {} };
     } catch (error) {
-
+      console.error('getTransferLimitInfo error:', error);
       return { success: false, error: error.message };
     }
   }

@@ -9,6 +9,7 @@ import { WalletDashboard } from './features/wallet/WalletDashboard';
 import { WalletConnectModal } from './features/wallet/WalletConnectModal';
 import { CreateWalletModal } from './features/wallet/CreateWalletModal';
 import { TransactionModal } from './features/transactions/TransactionModal';
+import { TransactionProgressModal } from './features/transactions/TransactionProgressModal';
 import { SubscriptionModal } from './features/subscriptions/SubscriptionModal';
 import { FeaturesPage, FAQPage, TermsPage, PrivacyPage } from './pages';
 import { useWalletConnection } from './hooks/useWalletConnection';
@@ -16,6 +17,7 @@ import { useMultiSigWallet } from './hooks/useMultiSigWallet';
 import { useNavigation } from './hooks/useNavigation';
 import { useNotification } from './components/ui/NotificationProvider';
 import { supraApi } from './utils/supraApi';
+import { getNetworkConfig, getCurrentNetwork } from './utils/supraConfig';
 import './utils/clearNetworkCache'; // This will auto-clear cache if ?clearCache=true is in URL
 
 const App = () => {
@@ -53,6 +55,13 @@ const App = () => {
   const [showCreateWallet, setShowCreateWallet] = useState(false);
   const [showTransactionModal, setShowTransactionModal] = useState(false);
   const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
+  const [transactionProgress, setTransactionProgress] = useState({
+    isOpen: false,
+    stage: 'submitting', // 'submitting', 'confirming', 'success', 'error'
+    txHash: null,
+    error: null,
+    statusInfo: null // { attempt, maxAttempts, status }
+  });
 
   const handleConnectWallet = () => setShowWalletModal(true);
   const handleDisconnectWallet = () => {
@@ -114,31 +123,66 @@ const App = () => {
   };
 
   const handleNewTransaction = async (transactionData) => {
-    const result = await submitTransaction(transactionData);
-    if (result.success) {
-      // Check if this is a pending refresh case
-      if (result.txHash === 'pending_refresh' || result.txHash === 'pending_refresh_fallback') {
-        success('Transaction submitted! Page will refresh shortly to show updated data.', {
-          title: 'Transaction In Progress',
-          message: 'The transaction has been submitted successfully. Refreshing page...'
-        });
+    // Close the transaction modal and show progress modal
+    setShowTransactionModal(false);
+    setTransactionProgress({
+      isOpen: true,
+      stage: 'submitting',
+      txHash: null,
+      error: null,
+      statusInfo: null
+    });
+    
+    try {
+      const result = await submitTransaction(transactionData);
+      
+      if (result.success) {
+        // Show confirming stage and start status checking
+        setTransactionProgress(prev => ({
+          ...prev,
+          stage: 'confirming',
+          txHash: result.txHash
+        }));
         
-        // Refresh after showing the success message
-        setTimeout(() => {
-          window.location.reload();
-        }, 3000);
+        // Check transaction status
+        const statusResult = await supraApi.checkTransactionStatus(
+          result.txHash,
+          (statusUpdate) => {
+            setTransactionProgress(prev => ({
+              ...prev,
+              statusInfo: statusUpdate
+            }));
+          }
+        );
+        
+        if (statusResult.confirmed && statusResult.success) {
+          setTransactionProgress(prev => ({
+            ...prev,
+            stage: 'success',
+            explorerUrl: statusResult.explorerUrl
+          }));
+        } else {
+          setTransactionProgress(prev => ({
+            ...prev,
+            stage: 'error',
+            error: statusResult.error || statusResult.message || 'Transaction confirmation failed',
+            explorerUrl: statusResult.explorerUrl
+          }));
+        }
+        
       } else {
-        success('Transaction submitted successfully!', {
-          title: 'Transaction Submitted',
-          message: result.txHash && result.txHash !== 'unknown_hash' ? `TX Hash: ${result.txHash.slice(0, 20)}...` : 'Transaction completed!'
-        });
+        setTransactionProgress(prev => ({
+          ...prev,
+          stage: 'error',
+          error: result.error
+        }));
       }
-      setShowTransactionModal(false);
-    } else {
-      error('Failed to submit transaction', {
-        title: 'Transaction Error',
-        message: result.error
-      });
+    } catch (error) {
+      setTransactionProgress(prev => ({
+        ...prev,
+        stage: 'error',
+        error: error.message || 'An unexpected error occurred'
+      }));
     }
   };
 
@@ -312,6 +356,16 @@ const App = () => {
           onClose={() => setShowTransactionModal(false)}
           onSubmit={handleNewTransaction}
           selectedWallet={selectedWallet}
+        />
+
+        <TransactionProgressModal
+          isOpen={transactionProgress.isOpen}
+          onClose={() => setTransactionProgress(prev => ({ ...prev, isOpen: false }))}
+          stage={transactionProgress.stage}
+          txHash={transactionProgress.txHash}
+          error={transactionProgress.error}
+          explorerUrl={getNetworkConfig(getCurrentNetwork()).explorerUrl.replace('/tx', '')}
+          statusInfo={transactionProgress.statusInfo}
         />
 
         <SubscriptionModal

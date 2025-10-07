@@ -1,72 +1,192 @@
 import React from 'react';
 import { Plus, Check, ArrowRightLeft } from 'lucide-react';
 import { Card, Button, EmptyState } from '../../components/ui';
+import { supraApi } from '../../utils/supraApi';
 
-const TransactionItem = ({ id, destination, amount, confirmations, status }) => (
-  <div className="p-4 bg-slate-700/30 rounded-lg border border-slate-600">
-    <div className="flex justify-between items-start mb-3">
-      <div>
-        <div className="text-white font-medium">TX #{id}</div>
-        <div className="text-sm text-gray-400">To: {destination}</div>
-      </div>
-      <span className={`px-3 py-1 rounded-full text-xs ${
-        status === 'executed' 
-          ? 'bg-green-500/20 text-green-400' 
-          : 'bg-yellow-500/20 text-yellow-400'
-      }`}>
-        {status}
-      </span>
-    </div>
-    <div className="flex justify-between items-end">
-      <div className="text-white font-bold">{amount} SUPRA</div>
-      <div className="text-sm text-[#43AA0B]">Confirmations: {confirmations}</div>
-    </div>
-    {status === 'pending' && (
-      <div className="flex space-x-2 mt-4">
-        <Button variant="primary" className="flex-1 flex items-center justify-center">
-          <Check className="w-4 h-4 mr-1" /> Confirm
-        </Button>
-        <Button className="flex-1">Execute</Button>
-      </div>
-    )}
-  </div>
-);
+const TransactionItem = ({ 
+  tx_id, 
+  destination, 
+  amount, 
+  confirmation_count, 
+  confirmations, 
+  status, 
+  executed, 
+  coin_type,
+  created_at,
+  onConfirm,
+  onExecute,
+  wallet,
+  threshold 
+}) => {
+  // Format amount from Wei to SUPRA (divide by 10^8)
+  const formattedAmount = supraApi.formatSupraAmount(amount);
+  
+  // Format destination address
+  const formatAddress = (addr) => {
+    if (!addr) return 'Unknown';
+    return addr.length > 20 ? `${addr.slice(0, 10)}...${addr.slice(-6)}` : addr;
+  };
 
-export const TransactionsList = ({ wallet, onNewTransaction }) => {
-  // Mock transactions - replace with actual data
-  const transactions = [
-    { id: '1', destination: '0xDEF456...', amount: '500', confirmations: '2/2', status: 'pending' },
-    { id: '2', destination: '0xGHI789...', amount: '1000', confirmations: '2/2', status: 'executed' },
-  ];
+  // Determine status based on executed flag and confirmation count
+  const getStatus = () => {
+    if (executed) return 'executed';
+    if (parseInt(confirmation_count) >= threshold) return 'ready';
+    return 'pending';
+  };
+
+  const currentStatus = getStatus();
+  const confirmationText = `${confirmation_count}/${threshold}`;
+
+  // Format timestamp
+  const formatTime = (timestamp) => {
+    if (!timestamp || timestamp === '0') return 'Unknown';
+    const date = new Date(parseInt(timestamp) * 1000);
+    return date.toLocaleDateString();
+  };
 
   return (
-    <Card>
-      <div className="flex justify-between items-center mb-6">
-        <h3 className="text-xl font-bold text-white">Transactions</h3>
-        <Button
-          onClick={onNewTransaction}
-          variant="primary"
-          className="flex items-center space-x-2"
+    <div className="p-4 bg-slate-700/30 rounded-lg border border-slate-600">
+      <div className="flex justify-between items-start mb-3">
+        <div>
+          <div className="text-white font-medium">TX #{tx_id}</div>
+          <div className="text-sm text-gray-400">To: {formatAddress(destination)}</div>
+          <div className="text-xs text-gray-500 mt-1">{formatTime(created_at)}</div>
+        </div>
+        <span className={`px-3 py-1 rounded-full text-xs ${
+          currentStatus === 'executed' 
+            ? 'bg-green-500/20 text-green-400' 
+            : currentStatus === 'ready'
+            ? 'bg-blue-500/20 text-blue-400'
+            : 'bg-yellow-500/20 text-yellow-400'
+        }`}>
+          {currentStatus}
+        </span>
+      </div>
+      <div className="flex justify-between items-end">
+        <div className="text-white font-bold">{formattedAmount}</div>
+        <div className="text-sm text-[#43AA0B]">Confirmations: {confirmationText}</div>
+      </div>
+      {!executed && (
+        <div className="flex space-x-2 mt-4">
+          {currentStatus === 'pending' && (
+            <Button 
+              variant="primary" 
+              className="flex-1 flex items-center justify-center"
+              onClick={() => {
+                if (onConfirm && typeof onConfirm === 'function') {
+                  onConfirm(tx_id);
+                }
+              }}
+            >
+              <Check className="w-4 h-4 mr-1" /> Confirm
+            </Button>
+          )}
+          {currentStatus === 'ready' && (
+            <Button 
+              className="flex-1"
+              onClick={() => {
+                if (onExecute && typeof onExecute === 'function') {
+                  onExecute(tx_id, coin_type);
+                }
+              }}
+            >
+              Execute
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const TransactionsList = ({ transactions = [], wallet, onConfirm, onExecute, onNewTransaction }) => {
+  // Parse the nested array structure from get_all_transactions_detailed API
+  const parseTransactions = (transactionsData) => {
+    console.log('TransactionsList - Raw transactions input:', transactionsData);
+    
+    if (!transactionsData) {
+      return [];
+    }
+    
+    // Handle direct array of transactions
+    if (Array.isArray(transactionsData)) {
+      const flattenedTransactions = [];
+      
+      transactionsData.forEach((item) => {
+        // Handle nested array structure like: [[{tx1}, {tx2}]]
+        if (Array.isArray(item)) {
+          item.forEach((transaction) => {
+            if (transaction && typeof transaction === 'object') {
+              flattenedTransactions.push(transaction);
+            }
+          });
+        }
+        // Handle direct transaction objects: [{tx1}, {tx2}]
+        else if (item && typeof item === 'object') {
+          flattenedTransactions.push(item);
+        }
+      });
+      
+      console.log('TransactionsList - Parsed transactions:', flattenedTransactions);
+      return flattenedTransactions;
+    }
+    
+    console.log('TransactionsList - Unhandled data structure:', typeof transactionsData);
+    return [];
+  };
+
+  const displayTransactions = parseTransactions(transactions);
+
+  // Debug log to see the structure of transactions data
+  if (transactions && transactions.length > 0) {
+    console.log('Raw transactions data:', transactions);
+    console.log('Parsed transactions:', displayTransactions);
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header with New Transaction button */}
+      <div className="flex justify-between items-center">
+        <h2 className="text-xl font-bold text-white">Transactions</h2>
+        <Button 
+          variant="primary" 
+          className="flex items-center"
+          onClick={() => {
+            if (onNewTransaction && typeof onNewTransaction === 'function') {
+              onNewTransaction();
+            } else {
+              console.log('New transaction clicked');
+            }
+          }}
         >
-          <Plus className="w-4 h-4" />
-          <span>New</span>
+          <Plus className="w-4 h-4 mr-2" />
+          New Transaction
         </Button>
       </div>
-      <div className="space-y-4">
-        {transactions && transactions.length > 0 ? (
-          transactions.map((tx) => (
-            <TransactionItem key={tx.id} {...tx} />
-          ))
-        ) : (
+
+      {/* Transaction list or empty state */}
+      {!displayTransactions || displayTransactions.length === 0 ? (
+        <Card className="p-8">
           <EmptyState
             icon={ArrowRightLeft}
-            title="No Transactions Yet"
-            description="When you create transactions, they will appear here. Start by submitting your first transaction."
-            action={() => {/* onNewTransaction logic */}}
-            actionLabel="Create Transaction"
+            title="No Transactions"
+            description="No transactions found for this wallet. Create your first transaction to get started."
           />
-        )}
-      </div>
-    </Card>
+        </Card>
+      ) : (
+        <div className="space-y-4">
+          {displayTransactions.map((transaction, index) => (
+            <TransactionItem 
+              key={transaction.tx_id || index} 
+              {...transaction}
+              wallet={wallet}
+              threshold={wallet?.threshold}
+              onConfirm={onConfirm}
+              onExecute={onExecute}
+            />
+          ))}
+        </div>
+      )}
+    </div>
   );
 };

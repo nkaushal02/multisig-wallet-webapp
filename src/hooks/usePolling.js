@@ -324,3 +324,36 @@ export const usePollingWalletData = (walletAddress, network, options = {}) => {
   };
 };
 
+/**
+ * Polling hook for wallet transactions with configurable intervals
+ * @param {string} walletAddress - Wallet address to query
+ * @param {object} options - Override options for polling
+ */
+export const usePollingTransactions = (walletAddress, options = {}) => {
+  const config = getPollingConfig('PENDING_TRANSACTIONS', options);
+  
+  return useQuery({
+    queryKey: QueryKeys.pendingTransactions(walletAddress, 'testnet'),
+    queryFn: async () => {
+      if (!walletAddress) return [];
+      
+      // Import supraApi here to avoid circular imports
+      const { supraApi } = await import('../utils/supraApi');
+      const result = await supraApi.getAllTransactions(walletAddress);
+      
+      if (!result.success) {
+        console.error('Failed to fetch transactions:', result.error);
+        return [];
+      }
+      
+      return result.data || [];
+    },
+    enabled: config.enabled && !!walletAddress,
+    refetchInterval: config.refetchInterval,
+    staleTime: config.staleTime,
+    cacheTime: config.cacheTime,
+    refetchOnWindowFocus: config.refetchOnWindowFocus,
+    retry: 2,
+  });
+};
+

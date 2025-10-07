@@ -8,11 +8,14 @@ import { getCurrentNetwork } from '../../utils/supraConfig';
 export const WalletDashboard = ({ 
   myWallets, 
   selectedWallet, 
+  transactions,
   isLoading,
   onSelectWallet, 
   onCreateWallet,
   onNewTransaction,
   onNewSubscription,
+  onConfirmTransaction,
+  onExecuteTransaction,
 }) => {
   const [activeTab, setActiveTab] = useState('overview');
   const currentNetwork = getCurrentNetwork().toLowerCase(); // Convert to lowercase for consistency
@@ -92,8 +95,11 @@ export const WalletDashboard = ({
           <WalletTabs 
             activeTab={activeTab}
             selectedWallet={selectedWallet}
+            transactions={transactions}
             onNewTransaction={onNewTransaction}
             onNewSubscription={onNewSubscription}
+            onConfirmTransaction={onConfirmTransaction}
+            onExecuteTransaction={onExecuteTransaction}
           />
         </>
       )}

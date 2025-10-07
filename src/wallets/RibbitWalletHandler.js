@@ -100,7 +100,7 @@ export class RibbitWalletHandler {
                 moduleAddress: moduleAddress,
                 moduleName: moduleName,
                 functionName: functionName,
-                typeArgs: [],
+                typeArgs: payload.type_arguments || [],
                 args: serializedArgs,
                 chainId,
             };
@@ -113,8 +113,6 @@ export class RibbitWalletHandler {
                         description: 'Create MultiSig Wallet Transaction',
                     },
                 });
-
-            console.log('Ribbit wallet response:', response);
 
             // Extract hash from various possible response formats
             let transactionHash = null;

@@ -37,8 +37,16 @@ const ActionButton = ({ icon: Icon, label, onClick, variant = 'transaction' }) =
     }
   };
 
+  const handleClick = () => {
+    if (onClick && typeof onClick === 'function') {
+      onClick();
+    } else {
+      console.log('ActionButton clicked:', label);
+    }
+  };
+
   return (
-    <button onClick={onClick} className={getButtonClass()}>
+    <button onClick={handleClick} className={getButtonClass()}>
       <Icon className="w-5 h-5" />
       <span>{label}</span>
     </button>
@@ -133,7 +141,9 @@ export const WalletOverview = ({ wallet, onNewTransaction, onNewSubscription }) 
           <ActionButton 
             icon={Users} 
             label="Create Proposal" 
-            onClick={() => {}} 
+            onClick={() => {
+              console.log('Create Proposal clicked - feature coming soon');
+            }} 
             variant="proposal" 
           />
           <ActionButton 
