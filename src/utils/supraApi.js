@@ -54,7 +54,8 @@ class SupraRpcClient {
       }
       
       // Assume success if we can't get definitive status
-      return { success: true, data: txData || null };
+      const timeoutResult = { success: true, data: txData || null };
+      return timeoutResult;
     } catch (error) {
       throw new Error(`Wait for transaction failed: ${error.message}`);
     }
@@ -96,7 +97,7 @@ class SupraRpcClient {
         });
       }
       
-      return { 
+      const finalResult = { 
         success: waitResult.success, 
         status: waitResult.success ? 'success' : 'failed',
         message: waitResult.success ? 'Transaction confirmed successfully' : 'Transaction failed',
@@ -106,13 +107,15 @@ class SupraRpcClient {
         walletAddress: extractedWalletAddress
       };
       
+      return finalResult;
+      
     } catch (error) {
       let explorerUrl = '';
       if (this.networkConfig && this.networkConfig.explorerUrl) {
         explorerUrl = `${this.networkConfig.explorerUrl}/tx/${txHash}`;
       }
       
-      return { 
+      const errorResult = { 
         success: false, 
         status: 'error',
         error: error.message,
@@ -120,6 +123,8 @@ class SupraRpcClient {
         explorerUrl: explorerUrl,
         confirmed: false 
       };
+      
+      return errorResult;
     }
   }
 

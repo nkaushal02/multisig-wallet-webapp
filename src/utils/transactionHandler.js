@@ -77,13 +77,15 @@ export async function executeTransaction({
         });
       }
 
-      return {
+      const successResult = {
         success: true,
         txHash: txHash,
         explorerUrl: confirmationResult.explorerUrl,
         data: confirmationResult.data,
         walletAddress: confirmationResult.walletAddress // For wallet creation
       };
+
+      return successResult;
     } else {
       if (onProgressUpdate) {
         onProgressUpdate({
@@ -95,12 +97,14 @@ export async function executeTransaction({
         });
       }
 
-      return {
+      const errorResult = {
         success: false,
         error: confirmationResult.error || confirmationResult.message || 'Transaction failed',
         txHash: txHash,
         explorerUrl: confirmationResult.explorerUrl
       };
+      
+      return errorResult;
     }
 
   } catch (error) {
@@ -113,10 +117,12 @@ export async function executeTransaction({
       });
     }
 
-    return {
+    const catchErrorResult = {
       success: false,
       error: error.message || 'Transaction submission failed'
     };
+    
+    return catchErrorResult;
   }
 }
 

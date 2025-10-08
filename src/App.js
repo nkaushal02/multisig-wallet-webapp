@@ -124,15 +124,15 @@ const App = () => {
       // Submit wallet creation transaction
       const result = await createWallet(walletData);
       
-      if (result.success && result.txHash) {
+      if (result.success && result.wallet?.txHash) {
         // Wallet creation was successful - show success immediately
         const networkConfig = getNetworkConfig(getCurrentNetwork());
         setWalletCreationProgress(prev => ({
           ...prev,
           stage: 'success',
-          txHash: result.txHash,
-          walletAddress: result.walletAddress,
-          explorerUrl: `${networkConfig.explorerUrl}/tx/${result.txHash}`
+          txHash: result.wallet.txHash,
+          walletAddress: result.wallet.address,
+          explorerUrl: `${networkConfig.explorerUrl}/tx/${result.wallet.txHash}`
         }));
       } else {
         // Wallet creation failed
