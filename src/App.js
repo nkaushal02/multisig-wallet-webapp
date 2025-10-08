@@ -46,6 +46,7 @@ const App = () => {
     createProposal,
     voteOnProposal,
     executeProposal,
+    refreshSelectedWallet,
   } = useMultiSigWallet(connectedAddress, signer, walletSubmitTransaction);
 
   const { currentPage, navigate: navigateTo } = useNavigation();
@@ -360,7 +361,21 @@ const App = () => {
 
         <TransactionProgressModal
           isOpen={transactionProgress.isOpen}
-          onClose={() => setTransactionProgress(prev => ({ ...prev, isOpen: false }))}
+          onClose={() => {
+            setTransactionProgress(prev => ({ ...prev, isOpen: false }));
+            // Refresh transactions when modal closes 
+            if (transactionProgress.stage === 'success') {
+              // Success: Add a small delay to ensure blockchain has processed the transaction
+              setTimeout(() => {
+                refreshSelectedWallet();
+              }, 1000);
+            } else if (transactionProgress.stage === 'error' && transactionProgress.txHash) {
+              // Error/Timeout with txHash: Transaction might have gone through, refresh to check
+              setTimeout(() => {
+                refreshSelectedWallet();
+              }, 2000);
+            }
+          }}
           stage={transactionProgress.stage}
           txHash={transactionProgress.txHash}
           error={transactionProgress.error}
