@@ -15,8 +15,6 @@ export const WalletCard = ({ wallet, isSelected, onClick, network = 'testnet' })
     
     if (onClick && typeof onClick === 'function') {
       onClick();
-    } else {
-      console.log('WalletCard clicked but no valid onClick handler');
     }
   };
 

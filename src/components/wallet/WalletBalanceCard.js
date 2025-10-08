@@ -26,11 +26,7 @@ const WalletBalanceCard = ({ wallet }) => {
       setUsdError(null);
       
       try {
-        // Fetch fresh balance from API
-        console.log('Fetching balance for wallet:', wallet.address);
         const balanceResult = await getWalletBalance(wallet.address);
-        console.log('Fresh balance result:', balanceResult);
-        
         if (balanceResult.success) {
           setBalanceData({
             raw: balanceResult.data,
@@ -41,9 +37,7 @@ const WalletBalanceCard = ({ wallet }) => {
           const suprAmount = balanceResult.data / Math.pow(10, CONSTANTS.SUPRA_DECIMALS);
           
           if (balanceResult.data > 0) {
-            console.log('Converting SUPRA to USD:', { rawBalance: balanceResult.data, suprAmount });
             const usdResult = await convertSupraToUSD(suprAmount);
-            console.log('USD conversion result:', usdResult);
             
             if (usdResult.success) {
               setUsdValue({
@@ -60,7 +54,6 @@ const WalletBalanceCard = ({ wallet }) => {
             setUsdValue({ formatted: '$0.00' });
           }
         } else {
-          console.error('Failed to fetch balance:', balanceResult.error);
           setBalanceData(null);
           setUsdValue({ formatted: '$0.00' });
         }
@@ -81,15 +74,6 @@ const WalletBalanceCard = ({ wallet }) => {
     const interval = setInterval(fetchBalanceAndUSD, 60000);
     return () => clearInterval(interval);
   }, [wallet?.address]);
-
-  console.log('WalletBalanceCard:', {
-    wallet: wallet?.address,
-    balanceData,
-    balanceLoading,
-    usdValue,
-    usdLoading,
-    usdError
-  });
 
   return (
     <div className={`p-4 rounded-lg border ${colorClasses}`}>

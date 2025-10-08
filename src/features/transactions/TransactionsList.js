@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, Check, ArrowRightLeft } from 'lucide-react';
+import { Plus, Check, Clock, ArrowRightLeft } from 'lucide-react';
 import { Card, Button, EmptyState } from '../../components/ui';
 import { supraApi } from '../../utils/supraApi';
 
@@ -13,10 +13,12 @@ const TransactionItem = ({
   executed, 
   coin_type,
   created_at,
+  created_by,
   onConfirm,
   onExecute,
   wallet,
-  threshold 
+  threshold,
+  connectedAddress
 }) => {
   // Format amount from Wei to SUPRA (divide by 10^8)
   const formattedAmount = supraApi.formatSupraAmount(amount);
@@ -69,17 +71,28 @@ const TransactionItem = ({
       {!executed && (
         <div className="flex space-x-2 mt-4">
           {currentStatus === 'pending' && (
-            <Button 
-              variant="primary" 
-              className="flex-1 flex items-center justify-center"
-              onClick={() => {
-                if (onConfirm && typeof onConfirm === 'function') {
-                  onConfirm(tx_id);
-                }
-              }}
-            >
-              <Check className="w-4 h-4 mr-1" /> Confirm
-            </Button>
+            // Check if connected wallet is the same as created_by
+            connectedAddress?.toLowerCase() === created_by?.toLowerCase() ? (
+              <Button 
+                variant="secondary" 
+                className="flex-1 flex items-center justify-center opacity-70 cursor-not-allowed"
+                disabled
+              >
+                <Clock className="w-4 h-4 mr-1" /> Waiting for other approval
+              </Button>
+            ) : (
+              <Button 
+                variant="primary" 
+                className="flex-1 flex items-center justify-center"
+                onClick={() => {
+                  if (onConfirm && typeof onConfirm === 'function') {
+                    onConfirm(tx_id);
+                  }
+                }}
+              >
+                <Check className="w-4 h-4 mr-1" /> Confirm
+              </Button>
+            )
           )}
           {currentStatus === 'ready' && (
             <Button 
@@ -99,11 +112,9 @@ const TransactionItem = ({
   );
 };
 
-export const TransactionsList = ({ transactions = [], wallet, onConfirm, onExecute, onNewTransaction }) => {
+export const TransactionsList = ({ transactions = [], wallet, onConfirm, onExecute, onNewTransaction, connectedAddress }) => {
   // Parse the nested array structure from get_all_transactions_detailed API
   const parseTransactions = (transactionsData) => {
-    console.log('TransactionsList - Raw transactions input:', transactionsData);
-    
     if (!transactionsData) {
       return [];
     }
@@ -127,21 +138,19 @@ export const TransactionsList = ({ transactions = [], wallet, onConfirm, onExecu
         }
       });
       
-      console.log('TransactionsList - Parsed transactions:', flattenedTransactions);
       return flattenedTransactions;
     }
     
-    console.log('TransactionsList - Unhandled data structure:', typeof transactionsData);
     return [];
   };
 
-  const displayTransactions = parseTransactions(transactions);
-
-  // Debug log to see the structure of transactions data
-  if (transactions && transactions.length > 0) {
-    console.log('Raw transactions data:', transactions);
-    console.log('Parsed transactions:', displayTransactions);
-  }
+  const allTransactions = parseTransactions(transactions);
+  
+  // Filter transactions: only show pending transactions (executed: false)
+  const displayTransactions = allTransactions.filter(transaction => {
+    // Only show transactions that are not executed
+    return !transaction.executed;
+  });
 
   return (
     <div className="space-y-6">
@@ -154,8 +163,6 @@ export const TransactionsList = ({ transactions = [], wallet, onConfirm, onExecu
           onClick={() => {
             if (onNewTransaction && typeof onNewTransaction === 'function') {
               onNewTransaction();
-            } else {
-              console.log('New transaction clicked');
             }
           }}
         >
@@ -183,6 +190,7 @@ export const TransactionsList = ({ transactions = [], wallet, onConfirm, onExecu
               threshold={wallet?.threshold}
               onConfirm={onConfirm}
               onExecute={onExecute}
+              connectedAddress={connectedAddress}
             />
           ))}
         </div>

@@ -2,6 +2,7 @@
 // Based on multisig_addr Move contract modules
 
 import { SUPRA_CONFIG, getNetworkConfig, getCurrentNetwork, getContractAddresses } from './supraConfig';
+import { executeTransaction } from './transactionHandler';
 
 // Real Supra RPC Client implementation
 class SupraRpcClient {
@@ -12,8 +13,6 @@ class SupraRpcClient {
 
   async submitTransaction(walletSubmitFn, payload) {
     try {
-      // Delegate to the wallet connection's universal submit method
-      // This method is now injected from useWalletConnection
       if (typeof walletSubmitFn !== 'function') {
         throw new Error('Wallet submit function not provided. Ensure wallet is connected.');
       }
@@ -29,7 +28,7 @@ class SupraRpcClient {
       // Poll for transaction status
       let attempts = 0;
       const maxAttempts = 10; // 10 seconds timeout
-      
+      let txData = {};
       while (attempts < maxAttempts) {
         try {
           const response = await fetch(`${this.rpcUrl}/rpc/v3/transactions/${txHash}`);
@@ -38,17 +37,12 @@ class SupraRpcClient {
             const txData = await response.json();
             
             // Check for immediate success/failure in the response
-            if (txData.status === "Success" || txData.vm_status === "Executed successfully") {
+            if (txData.status === "Success" || (txData.output && txData.output.Move && txData.output.Move.vm_status === "Executed successfully")) {
               return { success: true, data: txData };
             }
-            
-            if (txData.status === "Failed" || txData.vm_status === "Execution failed") {
+
+            if (txData.status === "Failed" || (txData.output && txData.output.Move && txData.output.Move.vm_status === "Execution failed")) {
               return { success: false, data: txData };
-            }
-            
-            // Legacy check for success field
-            if (txData.success !== undefined) {
-              return { success: txData.success, data: txData };
             }
           }
         } catch (e) {
@@ -60,7 +54,7 @@ class SupraRpcClient {
       }
       
       // Assume success if we can't get definitive status
-      return { success: true };
+      return { success: true, data: txData || null };
     } catch (error) {
       throw new Error(`Wait for transaction failed: ${error.message}`);
     }
@@ -86,7 +80,6 @@ class SupraRpcClient {
         
         if (walletCreatedEvent && walletCreatedEvent.data && walletCreatedEvent.data.wallet_address) {
           extractedWalletAddress = walletCreatedEvent.data.wallet_address;
-          console.log('Extracted wallet address from events:', extractedWalletAddress);
         }
       }
       
@@ -182,7 +175,8 @@ const getModuleAddresses = (networkName = null) => {
   return {
     MULTISIG_WALLET: `${contracts.MULTISIG_WALLET}::multisig_wallet`,
     MULTISIG_TRANSACTIONS: `${contracts.MULTISIG_TRANSACTIONS}::multisig_transactions`, 
-    FEE_MANAGEMENT: `${contracts.FEE_MANAGEMENT}::fee_management`
+    FEE_MANAGEMENT: `${contracts.FEE_MANAGEMENT}::fee_management`,
+    RECURRING_TRANSACTIONS: `${contracts.FEE_MANAGEMENT}::recurring_transactions`,
   };
 };
 
@@ -271,9 +265,9 @@ class SupraMultiSigAPI {
     return getModuleAddresses(this.currentNetwork);
   }
 
-  async createWallet(walletSubmitFn, owners, threshold, transferLimit, seed) {
-  this.ensureInitialized();
-  try {
+  async createWallet(walletSubmitFn, owners, threshold, transferLimit, seed, onProgressUpdate = null) {
+    this.ensureInitialized();
+    
     const moduleAddresses = this.getModuleAddresses();
     
     // Pass RAW values - no serialization here
@@ -288,195 +282,121 @@ class SupraMultiSigAPI {
       ]
     };
 
-    // Submit create wallet request to blockchain
-    const result = await this.client.submitTransaction(walletSubmitFn, payload);
-    
-    // Check transaction status immediately for success detection
-    const statusResult = await this.checkTransactionStatus(result.hash);
-    
-    if (statusResult.confirmed && statusResult.success) {
-      return { 
-        success: true, 
-        txHash: result.hash,
-        walletAddress: statusResult.walletAddress || result.changes?.[0]?.address
-      };
-    } else if (statusResult.confirmed && !statusResult.success) {
-      return { 
-        success: false, 
-        error: statusResult.error || statusResult.message || 'Wallet creation failed',
-        txHash: result.hash
-      };
-    } else {
-      // If status is not yet confirmed, still return success but caller can check status later
-      return { 
-        success: true, 
-        txHash: result.hash,
-        walletAddress: statusResult.walletAddress || result.changes?.[0]?.address
-      };
-    }
-  } catch (error) {
-    return { success: false, error: error.message };
+    // Use unified transaction handler
+    const result = await executeTransaction({
+      walletSubmitFn,
+      payload,
+      onProgressUpdate,
+      rpcClient: this.client
+    });
+
+    return result;
   }
-}
 
   // 2. TRANSACTION FLOW FUNCTIONS
 
-  async submitTransaction(walletSubmitFn, walletAddress, destination, amount, coinType = '0x1::supra_coin::SupraCoin', data = []) {
+  async submitTransaction(walletSubmitFn, walletAddress, destination, amount, coinType = '0x1::supra_coin::SupraCoin', data = [], onProgressUpdate = null) {
     this.ensureInitialized();
-    try {
-      const moduleAddresses = this.getModuleAddresses();
-      
-      // Ensure data is always an array (vector<u8> in Move)
-      const dataArray = Array.isArray(data) ? data : [];
-      
-      // Pass RAW values - no serialization here
-      const payload = {
-        function: `${moduleAddresses.MULTISIG_TRANSACTIONS}::submit_transaction`,
-        type_arguments: [coinType],
-        arguments: [
-          walletAddress,  // Should be address string like '0x123...'
-          destination,    // Should be address string like '0x456...'
-          amount,         // Should be number like 500000 (NOT string)
-          dataArray       // Should be array like [] or [1, 2, 3] for vector<u8>
-        ]
-      };
+    
+    const moduleAddresses = this.getModuleAddresses();
+    
+    // Ensure data is always an array (vector<u8> in Move)
+    const dataArray = Array.isArray(data) ? data : [];
+    
+    // Pass RAW values - no serialization here
+    const payload = {
+      function: `${moduleAddresses.MULTISIG_TRANSACTIONS}::submit_transaction`,
+      type_arguments: [coinType],
+      arguments: [
+        walletAddress,  // Should be address string like '0x123...'
+        destination,    // Should be address string like '0x456...'
+        amount,         // Should be number like 500000 (NOT string)
+        dataArray       // Should be array like [] or [1, 2, 3] for vector<u8>
+      ]
+    };
 
-      // Submit transaction to blockchain
-      const result = await this.client.submitTransaction(walletSubmitFn, payload);
-      
-      // Check transaction status immediately for success detection
-      const statusResult = await this.checkTransactionStatus(result.hash);
-      
-      if (statusResult.confirmed && statusResult.success) {
-        return { 
-          success: true, 
-          txHash: result.hash,
-          transactionId: result.events?.[0]?.data?.tx_id || statusResult.data?.output?.Move?.events?.find(e => e.data?.tx_id)?.data?.tx_id,
-          needsStatusCheck: false // No need for additional status checking
-        };
-      } else if (statusResult.confirmed && !statusResult.success) {
-        return { 
-          success: false, 
-          error: statusResult.error || statusResult.message || 'Transaction failed',
-          txHash: result.hash
-        };
-      } else {
-        // If status is not yet confirmed, return with needsStatusCheck flag
-        return { 
-          success: true, 
-          txHash: result.hash,
-          transactionId: result.events?.[0]?.data?.tx_id,
-          needsStatusCheck: true
-        };
+    // Use unified transaction handler
+    const result = await executeTransaction({
+      walletSubmitFn,
+      payload,
+      onProgressUpdate,
+      rpcClient: this.client
+    });
+
+    // Extract transaction ID from events if available
+    if (result.success && result.data?.output?.Move?.events) {
+      const events = result.data.output.Move.events;
+      const txEvent = events.find(e => e.data?.tx_id);
+      if (txEvent) {
+        result.transactionId = txEvent.data.tx_id;
       }
-    } catch (error) {
-      return { success: false, error: error.message };
     }
+
+    return result;
   }
 
-  async confirmTransaction(walletSubmitFn, walletAddress, txId) {
+  async confirmTransaction(walletSubmitFn, walletAddress, txId, onProgressUpdate = null) {
     this.ensureInitialized();
-    try {
-      const moduleAddresses = this.getModuleAddresses();
-      const payload = {
-        function: `${moduleAddresses.MULTISIG_TRANSACTIONS}::confirm_transaction`,
-        type_arguments: [],
-        arguments: [
-          walletAddress,
-          txId.toString()
-        ]
-      };
+    
+    const moduleAddresses = this.getModuleAddresses();
+    const payload = {
+      function: `${moduleAddresses.MULTISIG_TRANSACTIONS}::confirm_transaction`,
+      type_arguments: [],
+      arguments: [
+        walletAddress,
+        txId.toString()
+      ]
+    };
 
-      const result = await this.client.submitTransaction(walletSubmitFn, payload);
-      
-      // Check transaction status immediately for success detection
-      const statusResult = await this.checkTransactionStatus(result.hash);
-      
-      if (statusResult.confirmed && statusResult.success) {
-        return { success: true, txHash: result.hash };
-      } else if (statusResult.confirmed && !statusResult.success) {
-        return { 
-          success: false, 
-          error: statusResult.error || statusResult.message || 'Confirmation failed',
-          txHash: result.hash
-        };
-      } else {
-        // If status is not yet confirmed, still return success but caller can check status later
-        return { success: true, txHash: result.hash };
-      }
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
+    // Use unified transaction handler
+    return await executeTransaction({
+      walletSubmitFn,
+      payload,
+      onProgressUpdate,
+      rpcClient: this.client
+    });
   }
 
-  async revokeConfirmation(owner, walletAddress, txId) {
+  async revokeConfirmation(walletSubmitFn, walletAddress, txId, onProgressUpdate = null) {
     this.ensureInitialized();
-    try {
-      const moduleAddresses = this.getModuleAddresses();
-      const payload = {
-        function: `${moduleAddresses.MULTISIG_TRANSACTIONS}::revoke_confirmation`,
-        type_arguments: [],
-        arguments: [
-          walletAddress,
-          txId.toString()
-        ]
-      };
+    
+    const moduleAddresses = this.getModuleAddresses();
+    const payload = {
+      function: `${moduleAddresses.MULTISIG_TRANSACTIONS}::revoke_confirmation`,
+      type_arguments: [],
+      arguments: [
+        walletAddress,
+        txId.toString()
+      ]
+    };
 
-      const result = await this.client.submitTransaction(owner, payload);
-      
-      // Check transaction status immediately for success detection
-      const statusResult = await this.checkTransactionStatus(result.hash);
-      
-      if (statusResult.confirmed && statusResult.success) {
-        return { success: true, txHash: result.hash };
-      } else if (statusResult.confirmed && !statusResult.success) {
-        return { 
-          success: false, 
-          error: statusResult.error || statusResult.message || 'Revoke confirmation failed',
-          txHash: result.hash
-        };
-      } else {
-        // If status is not yet confirmed, still return success but caller can check status later
-        return { success: true, txHash: result.hash };
-      }
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
+    return await executeTransaction({
+      walletSubmitFn,
+      payload,
+      onProgressUpdate,
+      rpcClient: this.client
+    });
   }
 
-  async executeTransaction(walletSubmitFn, walletAddress, txId, coinType = '0x1::supra_coin::SupraCoin') {
+  async executeMultisigTransaction(walletSubmitFn, walletAddress, txId, coinType = '0x1::supra_coin::SupraCoin', onProgressUpdate = null) {
     this.ensureInitialized();
-    try {
-      const moduleAddresses = this.getModuleAddresses();
-      const payload = {
-        function: `${moduleAddresses.MULTISIG_TRANSACTIONS}::execute_transaction`,
-        type_arguments: [coinType],
-        arguments: [
-          walletAddress,
-          txId.toString()
-        ]
-      };
+    
+    const moduleAddresses = this.getModuleAddresses();
+    const payload = {
+      function: `${moduleAddresses.MULTISIG_TRANSACTIONS}::execute_transaction`,
+      type_arguments: [coinType],
+      arguments: [
+        walletAddress,
+        txId.toString()
+      ]
+    };
 
-      const result = await this.client.submitTransaction(walletSubmitFn, payload);
-      
-      // Check transaction status immediately for success detection
-      const statusResult = await this.checkTransactionStatus(result.hash);
-      
-      if (statusResult.confirmed && statusResult.success) {
-        return { success: true, txHash: result.hash };
-      } else if (statusResult.confirmed && !statusResult.success) {
-        return { 
-          success: false, 
-          error: statusResult.error || statusResult.message || 'Transaction execution failed',
-          txHash: result.hash
-        };
-      } else {
-        // If status is not yet confirmed, still return success but caller can check status later
-        return { success: true, txHash: result.hash };
-      }
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
+    return await executeTransaction({
+      walletSubmitFn,
+      payload,
+      onProgressUpdate,
+      rpcClient: this.client
+    });
   }
 
   // Transaction Status Checking
@@ -496,247 +416,178 @@ class SupraMultiSigAPI {
 
   // 3. GOVERNANCE FUNCTIONS
 
-  async proposeAddOwner(proposer, walletAddress, newOwner) {
+  async proposeAddOwner(walletSubmitFn, walletAddress, newOwner, onProgressUpdate = null) {
     this.ensureInitialized();
-    try {
-      const moduleAddresses = this.getModuleAddresses();
-      const payload = {
-        function: `${moduleAddresses.MULTISIG_WALLET}::propose_add_owner`,
-        type_arguments: [],
-        arguments: [
-          walletAddress,
-          newOwner
-        ]
-      };
+    
+    const moduleAddresses = this.getModuleAddresses();
+    const payload = {
+      function: `${moduleAddresses.MULTISIG_WALLET}::propose_add_owner`,
+      type_arguments: [],
+      arguments: [
+        walletAddress,
+        newOwner
+      ]
+    };
 
-      const result = await this.client.submitTransaction(proposer, payload);
-      
-      // Check transaction status immediately for success detection
-      const statusResult = await this.checkTransactionStatus(result.hash);
-      
-      if (statusResult.confirmed && statusResult.success) {
-        return { 
-          success: true, 
-          txHash: result.hash,
-          proposalId: result.events?.[0]?.data?.proposal_id || statusResult.data?.output?.Move?.events?.find(e => e.data?.proposal_id)?.data?.proposal_id
-        };
-      } else if (statusResult.confirmed && !statusResult.success) {
-        return { 
-          success: false, 
-          error: statusResult.error || statusResult.message || 'Add owner proposal failed',
-          txHash: result.hash
-        };
-      } else {
-        // If status is not yet confirmed, still return success but caller can check status later
-        return { 
-          success: true, 
-          txHash: result.hash,
-          proposalId: result.events?.[0]?.data?.proposal_id
-        };
+    // Use unified transaction handler
+    const result = await executeTransaction({
+      walletSubmitFn,
+      payload,
+      onProgressUpdate,
+      rpcClient: this.client
+    });
+
+    // Extract proposal ID from transaction data if available
+    if (result.success && result.data?.output?.Move?.events) {
+      const events = result.data.output.Move.events;
+      const proposalEvent = events.find(e => e.data?.proposal_id);
+      if (proposalEvent) {
+        result.proposalId = proposalEvent.data.proposal_id;
       }
-    } catch (error) {
-      return { success: false, error: error.message };
     }
+
+    return result;
   }
 
-  async proposeRemoveOwner(proposer, walletAddress, ownerToRemove) {
+  async proposeRemoveOwner(walletSubmitFn, walletAddress, ownerToRemove, onProgressUpdate = null) {
     this.ensureInitialized();
-    try {
-      const moduleAddresses = this.getModuleAddresses();
-      const payload = {
-        function: `${moduleAddresses.MULTISIG_WALLET}::propose_remove_owner`,
-        type_arguments: [],
-        arguments: [
-          walletAddress,
-          ownerToRemove
-        ]
-      };
+    
+    const moduleAddresses = this.getModuleAddresses();
+    const payload = {
+      function: `${moduleAddresses.MULTISIG_WALLET}::propose_remove_owner`,
+      type_arguments: [],
+      arguments: [
+        walletAddress,
+        ownerToRemove
+      ]
+    };
 
-      const result = await this.client.submitTransaction(proposer, payload);
-      
-      // Check transaction status immediately for success detection
-      const statusResult = await this.checkTransactionStatus(result.hash);
-      
-      if (statusResult.confirmed && statusResult.success) {
-        return { 
-          success: true, 
-          txHash: result.hash,
-          proposalId: result.events?.[0]?.data?.proposal_id || statusResult.data?.output?.Move?.events?.find(e => e.data?.proposal_id)?.data?.proposal_id
-        };
-      } else if (statusResult.confirmed && !statusResult.success) {
-        return { 
-          success: false, 
-          error: statusResult.error || statusResult.message || 'Remove owner proposal failed',
-          txHash: result.hash
-        };
-      } else {
-        // If status is not yet confirmed, still return success but caller can check status later
-        return { 
-          success: true, 
-          txHash: result.hash,
-          proposalId: result.events?.[0]?.data?.proposal_id
-        };
+    // Use unified transaction handler
+    const result = await executeTransaction({
+      walletSubmitFn,
+      payload,
+      onProgressUpdate,
+      rpcClient: this.client
+    });
+
+    // Extract proposal ID from transaction data if available
+    if (result.success && result.data?.output?.Move?.events) {
+      const events = result.data.output.Move.events;
+      const proposalEvent = events.find(e => e.data?.proposal_id);
+      if (proposalEvent) {
+        result.proposalId = proposalEvent.data.proposal_id;
       }
-    } catch (error) {
-      return { success: false, error: error.message };
     }
+
+    return result;
   }
 
-  async proposeChangeThreshold(proposer, walletAddress, newThreshold) {
+  async proposeChangeThreshold(walletSubmitFn, walletAddress, newThreshold, onProgressUpdate = null) {
     this.ensureInitialized();
-    try {
-      const moduleAddresses = this.getModuleAddresses();
-      const payload = {
-        function: `${moduleAddresses.MULTISIG_WALLET}::propose_change_threshold`,
-        type_arguments: [],
-        arguments: [
-          walletAddress,
-          newThreshold.toString()
-        ]
-      };
+    
+    const moduleAddresses = this.getModuleAddresses();
+    const payload = {
+      function: `${moduleAddresses.MULTISIG_WALLET}::propose_change_threshold`,
+      type_arguments: [],
+      arguments: [
+        walletAddress,
+        newThreshold.toString()
+      ]
+    };
 
-      const result = await this.client.submitTransaction(proposer, payload);
-      
-      // Check transaction status immediately for success detection
-      const statusResult = await this.checkTransactionStatus(result.hash);
-      
-      if (statusResult.confirmed && statusResult.success) {
-        return { 
-          success: true, 
-          txHash: result.hash,
-          proposalId: result.events?.[0]?.data?.proposal_id || statusResult.data?.output?.Move?.events?.find(e => e.data?.proposal_id)?.data?.proposal_id
-        };
-      } else if (statusResult.confirmed && !statusResult.success) {
-        return { 
-          success: false, 
-          error: statusResult.error || statusResult.message || 'Change threshold proposal failed',
-          txHash: result.hash
-        };
-      } else {
-        // If status is not yet confirmed, still return success but caller can check status later
-        return { 
-          success: true, 
-          txHash: result.hash,
-          proposalId: result.events?.[0]?.data?.proposal_id
-        };
+    // Use unified transaction handler
+    const result = await executeTransaction({
+      walletSubmitFn,
+      payload,
+      onProgressUpdate,
+      rpcClient: this.client
+    });
+
+    // Extract proposal ID from transaction data if available
+    if (result.success && result.data?.output?.Move?.events) {
+      const events = result.data.output.Move.events;
+      const proposalEvent = events.find(e => e.data?.proposal_id);
+      if (proposalEvent) {
+        result.proposalId = proposalEvent.data.proposal_id;
       }
-    } catch (error) {
-      return { success: false, error: error.message };
     }
+
+    return result;
   }
 
-  async proposeIncreaseLimit(proposer, walletAddress, newLimit) {
+  async proposeIncreaseLimit(walletSubmitFn, walletAddress, newLimit, onProgressUpdate = null) {
     this.ensureInitialized();
-    try {
-      const moduleAddresses = this.getModuleAddresses();
-      const payload = {
-        function: `${moduleAddresses.MULTISIG_WALLET}::propose_increase_limit`,
-        type_arguments: [],
-        arguments: [
-          walletAddress,
-          newLimit.toString()
-        ]
-      };
+    
+    const moduleAddresses = this.getModuleAddresses();
+    const payload = {
+      function: `${moduleAddresses.MULTISIG_WALLET}::propose_increase_limit`,
+      type_arguments: [],
+      arguments: [
+        walletAddress,
+        newLimit.toString()
+      ]
+    };
 
-      const result = await this.client.submitTransaction(proposer, payload);
-      
-      // Check transaction status immediately for success detection
-      const statusResult = await this.checkTransactionStatus(result.hash);
-      
-      if (statusResult.confirmed && statusResult.success) {
-        return { 
-          success: true, 
-          txHash: result.hash,
-          proposalId: result.events?.[0]?.data?.proposal_id || statusResult.data?.output?.Move?.events?.find(e => e.data?.proposal_id)?.data?.proposal_id
-        };
-      } else if (statusResult.confirmed && !statusResult.success) {
-        return { 
-          success: false, 
-          error: statusResult.error || statusResult.message || 'Increase limit proposal failed',
-          txHash: result.hash
-        };
-      } else {
-        // If status is not yet confirmed, still return success but caller can check status later
-        return { 
-          success: true, 
-          txHash: result.hash,
-          proposalId: result.events?.[0]?.data?.proposal_id
-        };
+    // Use unified transaction handler
+    const result = await executeTransaction({
+      walletSubmitFn,
+      payload,
+      onProgressUpdate,
+      rpcClient: this.client
+    });
+
+    // Extract proposal ID from transaction data if available
+    if (result.success && result.data?.output?.Move?.events) {
+      const events = result.data.output.Move.events;
+      const proposalEvent = events.find(e => e.data?.proposal_id);
+      if (proposalEvent) {
+        result.proposalId = proposalEvent.data.proposal_id;
       }
-    } catch (error) {
-      return { success: false, error: error.message };
     }
+
+    return result;
   }
 
-  async voteProposal(voter, walletAddress, proposalId) {
+  async voteProposal(walletSubmitFn, walletAddress, proposalId, onProgressUpdate = null) {
     this.ensureInitialized();
-    try {
-      const moduleAddresses = this.getModuleAddresses();
-      const payload = {
-        function: `${moduleAddresses.MULTISIG_WALLET}::vote_proposal`,
-        type_arguments: [],
-        arguments: [
-          walletAddress,
-          proposalId.toString()
-        ]
-      };
+    
+    const moduleAddresses = this.getModuleAddresses();
+    const payload = {
+      function: `${moduleAddresses.MULTISIG_WALLET}::vote_proposal`,
+      type_arguments: [],
+      arguments: [
+        walletAddress,
+        proposalId.toString()
+      ]
+    };
 
-      const result = await this.client.submitTransaction(voter, payload);
-      
-      // Check transaction status immediately for success detection
-      const statusResult = await this.checkTransactionStatus(result.hash);
-      
-      if (statusResult.confirmed && statusResult.success) {
-        return { success: true, txHash: result.hash };
-      } else if (statusResult.confirmed && !statusResult.success) {
-        return { 
-          success: false, 
-          error: statusResult.error || statusResult.message || 'Vote proposal failed',
-          txHash: result.hash
-        };
-      } else {
-        // If status is not yet confirmed, still return success but caller can check status later
-        return { success: true, txHash: result.hash };
-      }
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
+    return await executeTransaction({
+      walletSubmitFn,
+      payload,
+      onProgressUpdate,
+      rpcClient: this.client
+    });
   }
 
-  async executeProposal(executor, walletAddress, proposalId) {
+  async executeProposal(walletSubmitFn, walletAddress, proposalId, onProgressUpdate = null) {
     this.ensureInitialized();
-    try {
-      const moduleAddresses = this.getModuleAddresses();
-      const payload = {
-        function: `${moduleAddresses.MULTISIG_WALLET}::execute_proposal`,
-        type_arguments: [],
-        arguments: [
-          walletAddress,
-          proposalId.toString()
-        ]
-      };
+    
+    const moduleAddresses = this.getModuleAddresses();
+    const payload = {
+      function: `${moduleAddresses.MULTISIG_WALLET}::execute_proposal`,
+      type_arguments: [],
+      arguments: [
+        walletAddress,
+        proposalId.toString()
+      ]
+    };
 
-      const result = await this.client.submitTransaction(executor, payload);
-      
-      // Check transaction status immediately for success detection
-      const statusResult = await this.checkTransactionStatus(result.hash);
-      
-      if (statusResult.confirmed && statusResult.success) {
-        return { success: true, txHash: result.hash };
-      } else if (statusResult.confirmed && !statusResult.success) {
-        return { 
-          success: false, 
-          error: statusResult.error || statusResult.message || 'Proposal execution failed',
-          txHash: result.hash
-        };
-      } else {
-        // If status is not yet confirmed, still return success but caller can check status later
-        return { success: true, txHash: result.hash };
-      }
-    } catch (error) {
-
-      return { success: false, error: error.message };
-    }
+    return await executeTransaction({
+      walletSubmitFn,
+      payload,
+      onProgressUpdate,
+      rpcClient: this.client
+    });
   }
 
   // 4. VIEW FUNCTIONS
@@ -802,8 +653,6 @@ class SupraMultiSigAPI {
         arguments: [walletAddress]
       });
       
-      console.log('getThreshold raw API response:', result);
-      
       // Parse u64 response - Required signatures threshold
       let threshold = 1; // Default to 1 instead of 0
       
@@ -822,8 +671,6 @@ class SupraMultiSigAPI {
         threshold = isNaN(parsed) ? 1 : parsed;
       }
       
-      console.log('getThreshold processed threshold:', threshold);
-      
       return { 
         success: true, 
         data: {
@@ -832,7 +679,6 @@ class SupraMultiSigAPI {
         }
       };
     } catch (error) {
-      console.error('getThreshold error:', error);
       return { success: false, error: error.message };
     }
   }
@@ -917,17 +763,12 @@ class SupraMultiSigAPI {
   async getWalletsInfo(walletAddresses) {
     this.ensureInitialized();
     try {
-      console.log('getWalletsInfo called with addresses:', walletAddresses);
       const moduleAddresses = this.getModuleAddresses();
-      console.log('Using function:', `${moduleAddresses.MULTISIG_WALLET}::get_wallets_info`);
-      
       const result = await this.client.view({
         function: `${moduleAddresses.MULTISIG_WALLET}::get_wallets_info`,
         type_arguments: [],
         arguments: [walletAddresses]
       });
-      
-      console.debug('getWalletsInfo raw result:', result);
       
       // Parse the response which is an array of wallet info objects
       let walletsInfo = [];
@@ -948,13 +789,9 @@ class SupraMultiSigAPI {
         walletInfoArray = result;
       }
       
-      console.debug('Extracted wallet info array:', walletInfoArray);
-      
       if (walletInfoArray && Array.isArray(walletInfoArray)) {
         walletsInfo = walletInfoArray.map((walletInfoObj, index) => {
           const walletAddress = walletAddresses[index];
-          
-          console.debug(`Processing wallet ${index}:`, walletInfoObj);
           
           return {
             address: walletAddress,
@@ -975,11 +812,8 @@ class SupraMultiSigAPI {
         });
       }
       
-      console.debug('getWalletsInfo parsed result:', walletsInfo);
-      
       return { success: true, data: walletsInfo };
     } catch (error) {
-      console.error('getWalletsInfo error:', error);
       return { success: false, error: error.message };
     }
   }
@@ -994,8 +828,6 @@ class SupraMultiSigAPI {
         arguments: [walletAddress]
       });
       
-      console.debug('getWalletBalance raw result:', result);
-      
       let balance = 0;
       
       // Handle response structure: {"result":["500000000"]}
@@ -1006,8 +838,6 @@ class SupraMultiSigAPI {
         const parsed = parseInt(result[0]);
         balance = isNaN(parsed) ? 0 : parsed;
       }
-      
-      console.debug('getWalletBalance parsed balance:', balance);
       
       return { 
         success: true, 
@@ -1047,8 +877,6 @@ class SupraMultiSigAPI {
         arguments: [walletAddress]
       });
       
-      console.log('getPendingTransactions raw API response:', result);
-      
       // Handle the response structure: { "result": [[ { tx1 }, { tx2 } ]] }
       let transactionsData = null;
       
@@ -1059,8 +887,6 @@ class SupraMultiSigAPI {
         // Alternative format: [[transactions]]
         transactionsData = result;
       }
-      
-      console.log('getPendingTransactions processed data:', transactionsData);
       
       return { success: true, data: transactionsData || [] };
     } catch (error) {
@@ -1079,9 +905,6 @@ class SupraMultiSigAPI {
         arguments: [walletAddress]
       });
       
-      console.log('getAllTransactions raw API response:', result);
-      
-      // Handle the response structure: { "result": [[ { tx1 }, { tx2 } ]] }
       let transactionsData = null;
       
       if (result && result.result && Array.isArray(result.result)) {
@@ -1091,8 +914,6 @@ class SupraMultiSigAPI {
         // Alternative format: [[transactions]]
         transactionsData = result;
       }
-      
-      console.log('getAllTransactions processed data:', transactionsData);
       
       return { success: true, data: transactionsData || [] };
     } catch (error) {
@@ -1142,9 +963,21 @@ class SupraMultiSigAPI {
         type_arguments: [],
         arguments: [walletAddress]
       });
-      return { success: true, data: result[0] };
+      
+      // Handle the response structure: { "result": [[ { proposal1 }, { proposal2 } ]] }
+      let proposalsData = null;
+      
+      if (result && result.result && Array.isArray(result.result)) {
+        // Standard response format: { result: [[proposals]] }
+        proposalsData = result.result;
+      } else if (result && Array.isArray(result)) {
+        // Alternative format: [[proposals]]
+        proposalsData = result;
+      }
+      
+      return { success: true, data: proposalsData || [] };
     } catch (error) {
-
+      console.error('getPendingProposals error:', error);
       return { success: false, error: error.message };
     }
   }
@@ -1175,8 +1008,6 @@ class SupraMultiSigAPI {
         arguments: [walletAddress]
       });
       
-      console.log('getTransferLimitInfo raw API response:', result);
-      
       // Handle the response structure: { "result": [{ limit_info }] }
       let limitInfoData = null;
       
@@ -1203,7 +1034,6 @@ class SupraMultiSigAPI {
           defaultTransferLimitFormatted: this.formatSupraAmount(parseInt(limitInfoData.default_transfer_limit || 0))
         };
         
-        console.log('getTransferLimitInfo processed data:', parsedData);
         return { success: true, data: parsedData };
       }
       
@@ -1304,6 +1134,67 @@ class SupraMultiSigAPI {
     return address.length > length ? `${address.slice(0, length)}...${address.slice(-4)}` : address;
   }
 
+  // Get Supra name for address (always uses mainnet)
+  async getSupraName(address) {
+    try {
+      // Always use mainnet for Supra name resolution
+      const mainnetRpcUrl = 'https://rpc-mainnet.supra.com';
+      
+      const payload = {
+        function: "0x41aa7e05da1d6f014a59247d06c1832fc4437964b8d21e1f8df7a464f06ea920::router::get_primary_name",
+        type_arguments: [],
+        arguments: [address]
+      };
+
+      const response = await fetch(`${mainnetRpcUrl}/rpc/v1/view`, {
+        method: 'POST',
+        headers: {
+          'accept': 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch Supra name: ${response.status}`);
+      }
+
+      const result = await response.json();
+      
+      // Parse the response format: { "result": [ { "vec": [] }, { "vec": ["name"] } ] }
+      if (result && result.result && Array.isArray(result.result) && result.result.length >= 2) {
+        const nameVec = result.result[1];
+        if (nameVec && nameVec.vec && Array.isArray(nameVec.vec) && nameVec.vec.length > 0) {
+          return `${nameVec.vec[0]}.supra`;
+        }
+      }
+      
+      return null; // No name found
+    } catch (error) {
+      console.error('Error fetching Supra name:', error);
+      return null;
+    }
+  }
+
+  // Get Supra names for multiple addresses
+  async getSupraNames(addresses) {
+    try {
+      const namePromises = addresses.map(address => this.getSupraName(address));
+      const names = await Promise.all(namePromises);
+      
+      // Return a map of address -> name
+      const nameMap = {};
+      addresses.forEach((address, index) => {
+        nameMap[address] = names[index];
+      });
+      
+      return nameMap;
+    } catch (error) {
+      console.error('Error fetching multiple Supra names:', error);
+      return {};
+    }
+  }
+
   // Utility functions for backward compatibility
   extractThreshold(thresholdResponse) {
     if (!thresholdResponse || !thresholdResponse.success) return 1;
@@ -1322,6 +1213,290 @@ class SupraMultiSigAPI {
   extractWalletInfo(walletInfoResponse) {
     if (!walletInfoResponse || !walletInfoResponse.success) return null;
     return walletInfoResponse.data;
+  }
+
+  // 6. SUBSCRIPTION FUNCTIONS
+
+  async initializeSubscriptions(walletSubmitFn, walletAddress, onProgressUpdate = null) {
+    this.ensureInitialized();
+    
+    const moduleAddresses = this.getModuleAddresses();
+    const payload = {
+      function: `${moduleAddresses.MULTISIG_WALLET}::initialize_subscriptions`,
+      type_arguments: [],
+      arguments: [walletAddress]
+    };
+
+    return await executeTransaction({
+      walletSubmitFn,
+      payload,
+      onProgressUpdate,
+      rpcClient: this.client
+    });
+  }
+
+  async createSubscription(walletSubmitFn, walletAddress, recipient, amount, intervalSeconds, maxPayments, description, priceSettings, onProgressUpdate = null) {
+    this.ensureInitialized();
+    
+    const moduleAddresses = this.getModuleAddresses();
+    const payload = {
+      function: `${moduleAddresses.RECURRING_TRANSACTIONS}::create_subscription`,
+      type_arguments: ['0x1::supra_coin::SupraCoin'],
+      arguments: [
+        walletAddress,
+        recipient,
+        amount.toString(),
+        intervalSeconds.toString(),
+        maxPayments.toString(),
+        description,
+        priceSettings.condition !== 0, // enable_price_condition (bool)
+        priceSettings.condition.toString(), // price_condition_type (u8)
+        (priceSettings.condition === 3 ? priceSettings.minThreshold : priceSettings.threshold)?.toString() || '0', // price_threshold_min (u64)
+        (priceSettings.condition === 3 ? priceSettings.maxThreshold : priceSettings.threshold)?.toString() || '0', // price_threshold_max (u64)  
+        priceSettings.tolerance?.toString() || '0' // price_tolerance_percent (u64)
+      ]
+    };
+
+    return await executeTransaction({
+      walletSubmitFn,
+      payload,
+      onProgressUpdate,
+      rpcClient: this.client
+    });
+  }
+
+  async approveSubscription(walletSubmitFn, walletAddress, subscriptionId, onProgressUpdate = null) {
+    this.ensureInitialized();
+    
+    const moduleAddresses = this.getModuleAddresses();
+    const payload = {
+      function: `${moduleAddresses.RECURRING_TRANSACTIONS}::approve_subscription`,
+      type_arguments: [],
+      arguments: [
+        walletAddress,
+        subscriptionId.toString()
+      ]
+    };
+
+    return await executeTransaction({
+      walletSubmitFn,
+      payload,
+      onProgressUpdate,
+      rpcClient: this.client
+    });
+  }
+
+  async executePayment(walletSubmitFn, walletAddress, subscriptionId, onProgressUpdate = null) {
+    this.ensureInitialized();
+    
+    const moduleAddresses = this.getModuleAddresses();
+    const payload = {
+      function: `${moduleAddresses.RECURRING_TRANSACTIONS}::execute_payment`,
+      type_arguments: ['0x1::supra_coin::SupraCoin'],
+      arguments: [
+        walletAddress,
+        subscriptionId.toString()
+      ]
+    };
+
+    return await executeTransaction({
+      walletSubmitFn,
+      payload,
+      onProgressUpdate,
+      rpcClient: this.client
+    });
+  }
+
+  async pauseSubscription(walletSubmitFn, walletAddress, subscriptionId, onProgressUpdate = null) {
+    this.ensureInitialized();
+    
+    const moduleAddresses = this.getModuleAddresses();
+    const payload = {
+      function: `${moduleAddresses.RECURRING_TRANSACTIONS}::pause_subscription`,
+      type_arguments: [],
+      arguments: [
+        walletAddress,
+        subscriptionId.toString()
+      ]
+    };
+
+    return await executeTransaction({
+      walletSubmitFn,
+      payload,
+      onProgressUpdate,
+      rpcClient: this.client
+    });
+  }
+
+  async resumeSubscription(walletSubmitFn, walletAddress, subscriptionId, onProgressUpdate = null) {
+    this.ensureInitialized();
+    
+    const moduleAddresses = this.getModuleAddresses();
+    const payload = {
+      function: `${moduleAddresses.RECURRING_TRANSACTIONS}::resume_subscription`,
+      type_arguments: [],
+      arguments: [
+        walletAddress,
+        subscriptionId.toString()
+      ]
+    };
+
+    return await executeTransaction({
+      walletSubmitFn,
+      payload,
+      onProgressUpdate,
+      rpcClient: this.client
+    });
+  }
+
+  async cancelSubscription(walletSubmitFn, walletAddress, subscriptionId, onProgressUpdate = null) {
+    this.ensureInitialized();
+    
+    const moduleAddresses = this.getModuleAddresses();
+    const payload = {
+      function: `${moduleAddresses.RECURRING_TRANSACTIONS}::cancel_subscription`,
+      type_arguments: [],
+      arguments: [
+        walletAddress,
+        subscriptionId.toString()
+      ]
+    };
+
+    return await executeTransaction({
+      walletSubmitFn,
+      payload,
+      onProgressUpdate,
+      rpcClient: this.client
+    });
+  }
+
+  async getSubscription(walletAddress, subscriptionId) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const result = await this.client.view({
+        function: `${moduleAddresses.RECURRING_TRANSACTIONS}::get_subscription`,
+        type_arguments: [],
+        arguments: [walletAddress, subscriptionId.toString()]
+      });
+      
+      return { success: true, data: result && result.result ? result.result[0] : result[0] };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  async getActiveSubscriptions(walletAddress) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const result = await this.client.view({
+        function: `${moduleAddresses.RECURRING_TRANSACTIONS}::get_active_subscriptions`,
+        type_arguments: [],
+        arguments: [walletAddress]
+      });
+      
+      // Handle the response structure similar to proposals
+      let subscriptionsData = null;
+      
+      if (result && result.result && Array.isArray(result.result)) {
+        subscriptionsData = result.result;
+      } else if (result && Array.isArray(result)) {
+        subscriptionsData = result;
+      }
+      
+      return { success: true, data: subscriptionsData || [] };
+    } catch (error) {
+      console.error('getActiveSubscriptions error:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  async getAllSubscriptions(walletAddress) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const result = await this.client.view({
+        function: `${moduleAddresses.RECURRING_TRANSACTIONS}::get_all_subscriptions`,
+        type_arguments: [],
+        arguments: [walletAddress]
+      });
+      
+      // Handle the response structure similar to proposals and transactions
+      let subscriptionsData = null;
+      
+      if (result && result.result && Array.isArray(result.result)) {
+        // Standard response format: { result: [[subscriptions]] }
+        subscriptionsData = result.result;
+      } else if (result && Array.isArray(result)) {
+        // Alternative format: [[subscriptions]]
+        subscriptionsData = result;
+      }
+      return { success: true, data: subscriptionsData || [] };
+    } catch (error) {
+      console.error('getAllSubscriptions error:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  async getPriceFeed(coinType = '0x1::supra_coin::SupraCoin') {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const result = await this.client.view({
+        function: `${moduleAddresses.RECURRING_TRANSACTIONS}::get_price_feed`,
+        type_arguments: [coinType],
+        arguments: []
+      });
+      
+      // Parse price feed response: (price, timestamp)
+      let priceData = { price: 0, timestamp: 0 };
+      
+      if (result && result.result && Array.isArray(result.result) && result.result.length >= 2) {
+        priceData = {
+          price: parseInt(result.result[0] || 0),
+          timestamp: parseInt(result.result[1] || 0)
+        };
+      } else if (result && Array.isArray(result) && result.length >= 2) {
+        priceData = {
+          price: parseInt(result[0] || 0),
+          timestamp: parseInt(result[1] || 0)
+        };
+      }
+      
+      return { success: true, data: priceData };
+    } catch (error) {
+      console.error('getPriceFeed error:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  // Subscription utility functions
+  getSubscriptionStatusText(status) {
+    switch (parseInt(status)) {
+      case 0: return 'Active';
+      case 1: return 'Paused';
+      case 2: return 'Cancelled';
+      default: return 'Unknown';
+    }
+  }
+
+  getPriceConditionText(condition) {
+    switch (parseInt(condition)) {
+      case 0: return 'None';
+      case 1: return 'Above';
+      case 2: return 'Below';
+      case 3: return 'Range';
+      default: return 'Unknown';
+    }
+  }
+
+  formatPriceWithDecimals(price, decimals = 6) {
+    return (parseFloat(price) / Math.pow(10, decimals)).toFixed(decimals);
+  }
+
+  parsePriceToDecimals(price, decimals = 6) {
+    return Math.floor(parseFloat(price) * Math.pow(10, decimals));
   }
 }
 

@@ -1,5 +1,3 @@
-// Ribbit Wallet Handler
-import { supraApi } from '../utils/supraApi';
 import { initSdk } from 'ribbit-wallet-connect';
 import { ArgumentSerializer } from '../utils/argumentSerializer';
 
@@ -73,26 +71,25 @@ export class RibbitWalletHandler {
             // Note: Ribbit SDK disconnect error
         }
 
-        // Clear the SDK instance to force re-initialization
         this.sdk = null;
     }
 
     async submitTransaction(payload) {
-        if (!this.sdk || !this.walletInfo) {
-            throw new Error('Ribbit SDK not available or wallet not connected');
-        }
-
         try {
-            // Parse the function string to get components
-            const functionParts = payload.function.split('::');
-            
-            if (functionParts.length !== 3) {
-                throw new Error('Invalid function format. Expected: moduleAddress::moduleName::functionName');
+            if (!payload || !payload.function || !payload.arguments) {
+                throw new Error('Invalid payload: Missing required fields (function, arguments)');
             }
-            const chainId = 6
+
+            const functionParts = payload.function.split('::');
+            if (functionParts.length !== 3) {
+                throw new Error('Invalid function format. Expected: module_address::module_name::function_name');
+            }
+
             const [moduleAddress, moduleName, functionName] = functionParts;
 
-
+            const chainId = window?.localStorage?.getItem('selectedChainId')
+                ? parseInt(window.localStorage.getItem('selectedChainId'), 10)
+                : 6;
             const serializedArgs = ArgumentSerializer.serializeArguments(payload.arguments, functionName);
 
             const transactionPayload = {
@@ -114,115 +111,36 @@ export class RibbitWalletHandler {
                     },
                 });
 
-            // Extract hash from various possible response formats
-            let transactionHash = null;
+            let txHash = null;
             if (response) {
-                transactionHash = response.hash || response.txHash || response.transaction_hash || response.transactionHash;
+                // Try different possible hash property names
+                txHash = response.txHash || response.hash || response.transactionHash || response.tx_hash;
                 
-                // If still no hash but response exists, the transaction likely succeeded
-                if (!transactionHash && (response.success !== false)) {
-                    console.log('Transaction appears to have succeeded but no hash returned. Scheduling page refresh...');
-                    
-                    // Schedule a page refresh after a short delay
-                    setTimeout(() => {
-                        if (typeof window !== 'undefined') {
-                            window.location.reload();
-                        }
-                    }, 2000);
-                    
-                    // Return a placeholder hash to indicate success
-                    transactionHash = 'pending_refresh';
-                }
+                if (!txHash) {
+                    console.error('No transaction hash found in response. Available properties:', Object.keys(response));
+                    throw new Error('No transaction hash returned');
+                }   
             }
 
-            if (!transactionHash) {
+            if (!txHash) {
                 throw new Error('No transaction hash returned from Ribbit Wallet');
             }
 
-            return {
-                hash: transactionHash,
-                events: response?.events || [],
-                changes: response?.changes || [],
-                success: true
-            };
+            return { hash: txHash, events: [], changes: [] };
 
-        } catch (ribbitError) {
-            // Handle common Ribbit wallet errors
-            if (ribbitError.message?.includes('User rejected') || ribbitError.message?.includes('user rejected')) {
-                throw new Error('Transaction rejected by user');
-            }
-            if (ribbitError.message?.includes('Insufficient funds') || ribbitError.message?.includes('insufficient')) {
-                throw new Error('Insufficient balance in Ribbit Wallet');
-            }
-            if (ribbitError.message?.includes('FAILED_TO_DESERIALIZE_ARGUMENT')) {
+        } catch (txError) {
+
+            if (txError.message?.includes('FAILED_TO_DESERIALIZE_ARGUMENT')) {
                 throw new Error('Argument serialization error. Check argument types.');
             }
-            if (ribbitError.message?.includes('Invalid chain')) {
-                throw new Error('Invalid chain ID. Please check network settings.');
+            if (txError.message?.includes('SENDING_ACCOUNT_DOES_NOT_EXIST')) {
+                throw new Error('Account not found. Fund at: ' + this.getFaucetUrl());
+            }
+            if (txError.message?.includes('INSUFFICIENT_BALANCE')) {
+                throw new Error('Insufficient balance.');
             }
 
-            // Re-throw with more user-friendly message
-            throw new Error(`Failed to submit transaction: ${ribbitError.message || 'Unknown error occurred'}`);
-        }
-    }
-
-    async fallbackTransactionSubmission(payload) {
-        try {
-            // Parse function details
-            const functionParts = payload.function.split('::');
-            const [moduleAddress, moduleName, functionName] = functionParts;
-
-            // Get network config
-            const networkConfig = supraApi.getCurrentNetworkInfo();
-            const chainId = String(networkConfig.chainId);
-
-            // Try a simpler transaction approach
-            const simpleRequest = {
-                sender: this.walletInfo?.walletAddress,
-                moduleAddress,
-                moduleName,
-                functionName,
-                typeArgs: payload.type_arguments || [],
-                args: payload.arguments || [],
-                chainId,
-            };
-
-            // Try direct submission without createRawTransactionBuffer
-            const response = await this.sdk.signAndSubmitTransaction({
-                transaction: simpleRequest,
-                chainId: chainId,
-                meta: {
-                    description: 'MultiSig Wallet Transaction (Fallback Method)',
-                },
-            });
-
-            console.log('Ribbit fallback response:', response);
-
-            // Extract hash from response
-            let transactionHash = response?.hash || response?.txHash || response?.transaction_hash || response?.transactionHash;
-            
-            if (!transactionHash && response && response.success !== false) {
-                console.log('Fallback transaction appears successful but no hash. Scheduling refresh...');
-                
-                setTimeout(() => {
-                    if (typeof window !== 'undefined') {
-                        window.location.reload();
-                    }
-                }, 2000);
-                
-                transactionHash = 'pending_refresh_fallback';
-            }
-
-            return {
-                hash: transactionHash || 'unknown_hash',
-                events: response?.events || [],
-                changes: response?.changes || [],
-                success: true
-            };
-
-        } catch (fallbackError) {
-            // Fallback transaction failed
-            throw new Error(`Both primary and fallback transaction methods failed. Please refresh the page and try again, or use Starkey wallet as an alternative.`);
+            throw txError;
         }
     }
 

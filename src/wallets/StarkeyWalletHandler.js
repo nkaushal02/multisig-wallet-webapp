@@ -21,6 +21,31 @@ export class StarkeyWalletHandler {
         return null;
     }
 
+    // Ensure provider is available and valid before use
+    ensureProvider() {
+        if (!this.provider || typeof this.provider.getChainId !== 'function') {
+            this.provider = this.getProvider();
+            if (!this.provider) {
+                throw new Error('Starkey provider not found. Please ensure Starkey Wallet is installed and unlocked.');
+            }
+            if (typeof this.provider.getChainId !== 'function') {
+                throw new Error('Starkey provider is invalid. getChainId method not available. Please refresh and reconnect.');
+            }
+        }
+        return this.provider;
+    }
+
+    // Check if wallet is still connected by verifying account access
+    async isWalletStillConnected() {
+        try {
+            const provider = this.ensureProvider();
+            const accounts = await provider.account();
+            return accounts && accounts.length > 0 && accounts.includes(this.lastConnectedAddress);
+        } catch (error) {
+            return false;
+        }
+    }
+
     async checkAccountExists(address) {
         try {
             const networkConfig = supraApi.getCurrentNetworkInfo();
@@ -46,14 +71,15 @@ export class StarkeyWalletHandler {
 
     async ensureCorrectNetwork() {
         try {
+            const provider = this.ensureProvider();
             const appNetwork = supraApi.getCurrentNetworkInfo();
-            const walletNetwork = await this.provider.getChainId();
+            const walletNetwork = await provider.getChainId();
 
             const appChainId = String(appNetwork.chainId);
             const walletChainId = String(walletNetwork?.chainId || walletNetwork);
 
             if (walletChainId !== appChainId) {
-                await this.provider.changeNetwork({ chainId: appChainId });
+                await provider.changeNetwork({ chainId: appChainId });
             }
         } catch (error) {
             // Error handled by catch block
@@ -61,7 +87,8 @@ export class StarkeyWalletHandler {
     }
 
     async validateNetwork() {
-        const walletNetwork = await this.provider.getChainId();
+        const provider = this.ensureProvider();
+        const walletNetwork = await provider.getChainId();
         const appNetwork = supraApi.getCurrentNetworkInfo();
 
         const appChainId = String(appNetwork.chainId);
@@ -87,6 +114,9 @@ export class StarkeyWalletHandler {
             }
             throw new Error('Starkey provider not available.');
         }
+
+        // Store the provider instance
+        this.provider = provider;
 
         const accounts = await provider.connect();
         if (!accounts?.length) {
@@ -125,16 +155,30 @@ export class StarkeyWalletHandler {
     }
 
     async submitTransaction(payload, connectedAddress) {
-        if (!this.provider) {
-            throw new Error('Starkey provider not available');
+        // Validate input parameters
+        if (!payload) {
+            throw new Error('Transaction payload is required');
+        }
+        
+        if (!connectedAddress) {
+            throw new Error('Connected address is required');
         }
 
-        const accounts = await this.provider.account();
+        // Check if wallet is still connected
+        const isConnected = await this.isWalletStillConnected();
+        if (!isConnected) {
+            throw new Error('Starkey wallet is no longer connected. Please reconnect your wallet.');
+        }
+
+        // Ensure provider is available and valid
+        const provider = this.ensureProvider();
+
+        const accounts = await provider.account();
         if (!accounts?.includes(connectedAddress)) {
-            throw new Error('Account not found');
+            throw new Error('Account not found or wallet disconnected');
         }
 
-        const networkData = await this.provider.getChainId();
+        const networkData = await provider.getChainId();
         await this.validateNetwork();
 
         const accountExists = await this.checkAccountExists(connectedAddress);
@@ -165,7 +209,7 @@ export class StarkeyWalletHandler {
             { txExpiryTime: Math.ceil(Date.now() / 1000) + 60 }
         ];
 
-        const rawTxData = await this.provider.createRawTransactionData(rawTxPayload);
+        const rawTxData = await provider.createRawTransactionData(rawTxPayload);
         const appNetwork = supraApi.getCurrentNetworkInfo();
 
         const txParams = {
@@ -176,14 +220,12 @@ export class StarkeyWalletHandler {
             value: ""
         };
 
-
         try {
-            const txHash = await this.provider.sendTransaction(txParams);
+            const txHash = await provider.sendTransaction(txParams);
 
             if (!txHash) {
                 throw new Error('No transaction hash returned');
             }
-
 
             return { hash: txHash, events: [], changes: [] };
         } catch (txError) {
@@ -202,6 +244,4 @@ export class StarkeyWalletHandler {
             throw txError;
         }
     }
-
-
 }

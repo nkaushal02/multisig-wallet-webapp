@@ -9,12 +9,10 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
   const [proposals, setProposals] = useState([]);
 
   const loadUserWallets = useCallback(async () => {
-    console.log('Loading user wallets for address:', connectedAddress);
     setIsLoading(true);
     
     try {
       if (!connectedAddress) {
-        console.log('No connected address, clearing wallets');
         setMyWallets([]);
         return;
       }
@@ -36,9 +34,6 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
         const walletDetails = [];
 
         try {
-          // Use the new batch function to get wallet info for all addresses at once - much more efficient!
-          console.log('Loading wallet data for addresses:', validAddresses);
-          
           const [walletsInfoResult, ownersResults, balanceResults] = await Promise.all([
             supraApi.getWalletsInfo(validAddresses).catch(() => ({ success: false, data: [] })),
             Promise.all(validAddresses.map(addr => 
@@ -49,20 +44,11 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
             ))
           ]);
 
-          console.log('Batch wallet info result:', walletsInfoResult);
-
           for (let i = 0; i < validAddresses.length; i++) {
             const walletAddress = validAddresses[i];
             const walletInfo = walletsInfoResult.success && walletsInfoResult.data[i] ? walletsInfoResult.data[i] : null;
             const owners = ownersResults[i];
             const balance = balanceResults[i];
-            
-            console.log(`Processing wallet ${i} (${walletAddress}):`, {
-              walletInfo,
-              hasWalletInfo: !!walletInfo,
-              ownersSuccess: owners.success,
-              balanceSuccess: balance.success
-            });
             
             try {
               // Get additional data for each wallet
@@ -116,9 +102,6 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
             }
           }
         } catch (batchError) {
-          console.error('Batch wallet loading failed, falling back to individual calls:', batchError);
-          
-                    // Fallback to individual calls if batch fails
           for (const walletAddress of validAddresses) {
             try {
               const [owners, walletInfo, balance] = await Promise.all([
@@ -172,10 +155,8 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
           }
         }
         
-        console.log('Successfully loaded', walletDetails.length, 'wallets');
         setMyWallets(walletDetails);
       } else {
-        console.log('No wallets found for address');
         setMyWallets([]);
       }
       
@@ -189,25 +170,18 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
 
   const loadWalletTransactions = useCallback(async () => {
     if (!selectedWallet) {
-      console.log('No selected wallet for loading transactions');
       return;
     }
 
-    console.log('Loading transactions for wallet:', selectedWallet.address);
-    
     try {
       const result = await supraApi.getAllTransactions(selectedWallet.address);
-      console.log('Transactions API result:', result);
       
       if (result.success) {
-        console.log('Setting transactions data:', result.data);
         setTransactions(result.data || []);
       } else {
-        console.log('Transactions API failed:', result.error);
         setTransactions([]);
       }
     } catch (error) {
-      console.error('Error loading transactions:', error);
       setTransactions([]);
     }
   }, [selectedWallet]);
@@ -238,11 +212,9 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
   // Load tab data when wallet selection changes (transactions, proposals)
   useEffect(() => {
     if (selectedWallet) {
-      console.log('Selected wallet changed, loading tab data for:', selectedWallet.address);
       loadWalletTransactions();
       loadWalletProposals();
     } else {
-      console.log('No wallet selected, clearing tab data');
       setTransactions([]);
       setProposals([]);
     }
@@ -251,7 +223,6 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
   // Auto-select first wallet when wallets are loaded and no wallet is selected
   useEffect(() => {
     if (myWallets.length > 0 && !selectedWallet) {
-      console.log('Auto-selecting first wallet:', myWallets[0]);
       setSelectedWallet(myWallets[0]);
     }
   }, [myWallets, selectedWallet]);
@@ -361,7 +332,7 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
     }
 
     try {
-      const result = await supraApi.executeTransaction(
+      const result = await supraApi.executeMultisigTransaction(
         walletSubmitTransaction,
         selectedWallet.address,
         txId,

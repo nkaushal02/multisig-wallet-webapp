@@ -40,8 +40,6 @@ const ActionButton = ({ icon: Icon, label, onClick, variant = 'transaction' }) =
   const handleClick = () => {
     if (onClick && typeof onClick === 'function') {
       onClick();
-    } else {
-      console.log('ActionButton clicked:', label);
     }
   };
 

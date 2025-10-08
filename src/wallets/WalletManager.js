@@ -36,7 +36,8 @@ export class WalletManager {
         try {
           const accounts = await starkeyProvider.account();
           if (accounts?.length > 0) {
-            // Store the address in the handler for later use
+            // Store both the provider and address in the handler for later use
+            this.starkeyHandler.provider = starkeyProvider;
             this.starkeyHandler.lastConnectedAddress = accounts[0];
             starkeyConnection = {
               connected: true,
@@ -194,9 +195,15 @@ export class WalletManager {
       throw new Error('No wallet connected');
     }
 
+    if (!payload) {
+      throw new Error('Transaction payload is required');
+    }
 
     if (this.currentWalletType === 'starkey') {
       const connectedAddress = this.getConnectedAddress();
+      if (!connectedAddress) {
+        throw new Error('Starkey wallet address not available. Please reconnect your wallet.');
+      }
       return await this.currentWallet.submitTransaction(payload, connectedAddress);
     } else if (this.currentWalletType === 'ribbit') {
       return await this.currentWallet.submitTransaction(payload);
@@ -220,6 +227,25 @@ export class WalletManager {
     } else if (this.currentWalletType === 'starkey') {
       // Return the stored address directly
       return this.starkeyHandler.lastConnectedAddress || null;
+    }
+    return null;
+  }
+
+  async refreshStarkeyConnection() {
+    if (this.currentWalletType === 'starkey') {
+      const provider = this.starkeyHandler.getProvider();
+      if (provider) {
+        try {
+          const accounts = await provider.account();
+          if (accounts?.length > 0) {
+            this.starkeyHandler.provider = provider;
+            this.starkeyHandler.lastConnectedAddress = accounts[0];
+            return accounts[0];
+          }
+        } catch (error) {
+          // Connection refresh failed
+        }
+      }
     }
     return null;
   }

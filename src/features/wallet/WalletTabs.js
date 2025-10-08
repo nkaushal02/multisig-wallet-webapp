@@ -6,6 +6,7 @@ import { TransactionsList } from '../transactions/TransactionsList';
 import { GovernanceList } from '../governance/GovernanceList';
 import { SubscriptionsList } from '../subscriptions/SubscriptionsList';
 import { WalletSettings } from './WalletSettings';
+import { useWalletConnection } from '../../hooks/useWalletConnection';
 
 export const WalletTabs = ({ 
   activeTab, 
@@ -16,6 +17,8 @@ export const WalletTabs = ({
   onConfirmTransaction,
   onExecuteTransaction
 }) => {
+  const { connectedAddress } = useWalletConnection();
+  
   const renderTabContent = () => {
     // If no wallet is selected, show empty state
     if (!selectedWallet) {
@@ -46,12 +49,13 @@ export const WalletTabs = ({
             onNewTransaction={onNewTransaction}
             onConfirm={onConfirmTransaction}
             onExecute={onExecuteTransaction}
+            connectedAddress={connectedAddress}
           />
         );
       case 'governance':
         return <GovernanceList wallet={selectedWallet} />;
       case 'subscriptions':
-        return <SubscriptionsList wallet={selectedWallet} onNewSubscription={onNewSubscription} />;
+        return <SubscriptionsList wallet={selectedWallet} />;
       case 'settings':
         return <WalletSettings wallet={selectedWallet} />;
       default:

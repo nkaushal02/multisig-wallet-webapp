@@ -11,7 +11,6 @@ import { CreateWalletModal } from './features/wallet/CreateWalletModal';
 import { WalletCreationProgressModal } from './features/wallet/WalletCreationProgressModal';
 import { TransactionModal } from './features/transactions/TransactionModal';
 import { TransactionProgressModal } from './features/transactions/TransactionProgressModal';
-import { SubscriptionModal } from './features/subscriptions/SubscriptionModal';
 import { FeaturesPage, FAQPage, TermsPage, PrivacyPage } from './pages';
 import { useWalletConnection } from './hooks/useWalletConnection';
 import { useMultiSigWallet } from './hooks/useMultiSigWallet';
@@ -56,7 +55,7 @@ const App = () => {
   const [showWalletModal, setShowWalletModal] = useState(false);
   const [showCreateWallet, setShowCreateWallet] = useState(false);
   const [showTransactionModal, setShowTransactionModal] = useState(false);
-  const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
+
   const [transactionProgress, setTransactionProgress] = useState({
     isOpen: false,
     stage: 'submitting', // 'submitting', 'confirming', 'success', 'error'
@@ -291,13 +290,7 @@ const App = () => {
     }
   };
 
-  const handleNewSubscription = (subscriptionData) => {
-    success('Feature coming soon!', {
-      title: 'Subscription System',
-      message: 'This will use recurring MultiSig transactions on the Supra blockchain.'
-    });
-    setShowSubscriptionModal(false);
-  };
+
 
   const renderCurrentPage = () => {
     switch (currentPage) {
@@ -323,7 +316,7 @@ const App = () => {
               onNetworkChange={handleNetworkChange}
               onCreateWallet={() => setShowCreateWallet(true)}
               onNewTransaction={() => setShowTransactionModal(true)}
-              onNewSubscription={() => setShowSubscriptionModal(true)}
+              onNewSubscription={() => navigateTo('subscriptions')}
               onSuccess={success}
               onError={error}
             />
@@ -339,7 +332,7 @@ const App = () => {
                   onSelectWallet={setSelectedWallet}
                   onCreateWallet={() => setShowCreateWallet(true)}
                   onNewTransaction={() => setShowTransactionModal(true)}
-                  onNewSubscription={() => setShowSubscriptionModal(true)}
+                  onNewSubscription={() => navigateTo('subscriptions')}
                   onConfirmTransaction={handleConfirmTransaction}
                   onExecuteTransaction={handleExecuteTransaction}
                   onCreateProposal={handleCreateProposal}
@@ -432,12 +425,7 @@ const App = () => {
           walletAddress={walletCreationProgress.walletAddress}
         />
 
-        <SubscriptionModal
-          isOpen={showSubscriptionModal}
-          onClose={() => setShowSubscriptionModal(false)}
-          onSubmit={handleNewSubscription}
-          selectedWallet={selectedWallet}
-        />
+
       </div>
       {process.env.NODE_ENV === 'development' && <ReactQueryDevtools initialIsOpen={false} />}
     </QueryClientProvider>
