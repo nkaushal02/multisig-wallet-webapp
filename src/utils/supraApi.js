@@ -28,7 +28,7 @@ class SupraRpcClient {
     try {
       // Poll for transaction status
       let attempts = 0;
-      const maxAttempts = 30; // 30 seconds timeout
+      const maxAttempts = 10; // 10 seconds timeout
       
       while (attempts < maxAttempts) {
         try {
@@ -36,6 +36,17 @@ class SupraRpcClient {
           
           if (response.ok) {
             const txData = await response.json();
+            
+            // Check for immediate success/failure in the response
+            if (txData.status === "Success" || txData.vm_status === "Executed successfully") {
+              return { success: true, data: txData };
+            }
+            
+            if (txData.status === "Failed" || txData.vm_status === "Execution failed") {
+              return { success: false, data: txData };
+            }
+            
+            // Legacy check for success field
             if (txData.success !== undefined) {
               return { success: txData.success, data: txData };
             }
@@ -57,107 +68,51 @@ class SupraRpcClient {
 
   async checkTransactionStatus(txHash, onStatusUpdate = null) {
     try {
-      let attempts = 0;
-      const maxAttempts = 30; // 30 seconds timeout
+      // Reuse the simpler waitForTransaction logic
+      const waitResult = await this.waitForTransaction(txHash);
       
-      while (attempts < maxAttempts) {
-        try {
-          const response = await fetch(`${this.rpcUrl}/rpc/v3/transactions/${txHash}`);
-          
-          if (response.ok) {
-            const txData = await response.json();
-            
-            console.log(`Transaction status check attempt ${attempts + 1}:`, txData);
-            
-            // Check for definitive status from Supra response
-            let finalStatus = null;
-            let statusMessage = '';
-            
-            // Check various possible status fields from Supra response
-            if (txData.status === 'Success' || txData.status === 'success') {
-              finalStatus = 'success';
-              statusMessage = 'Transaction confirmed successfully';
-            } else if (txData.status === 'Failed' || txData.status === 'failed' || txData.status === 'Failure') {
-              finalStatus = 'failed';
-              statusMessage = 'Transaction failed';
-            } else if (txData.success === true) {
-              finalStatus = 'success';
-              statusMessage = 'Transaction confirmed successfully';
-            } else if (txData.success === false) {
-              finalStatus = 'failed';
-              statusMessage = 'Transaction failed';
-            } else if (txData.vm_status && txData.vm_status.includes('Executed')) {
-              finalStatus = 'success';
-              statusMessage = 'Transaction executed successfully';
-            } else if (txData.vm_status && txData.vm_status.includes('Failed')) {
-              finalStatus = 'failed';
-              statusMessage = 'Transaction execution failed';
-            }
-            
-            // If we have a definitive status, return immediately
-            if (finalStatus) {
-              let explorerUrl = '';
-              if (this.networkConfig && this.networkConfig.explorerUrl) {
-                explorerUrl = `${this.networkConfig.explorerUrl}/tx/${txHash}`;
-              }
-              
-              // Call final status update callback
-              if (onStatusUpdate) {
-                onStatusUpdate({
-                  attempt: attempts + 1,
-                  maxAttempts,
-                  status: finalStatus,
-                  message: statusMessage,
-                  explorerUrl: explorerUrl,
-                  data: txData,
-                  final: true
-                });
-              }
-              
-              return { 
-                success: finalStatus === 'success', 
-                status: finalStatus,
-                message: statusMessage,
-                explorerUrl: explorerUrl,
-                data: txData,
-                confirmed: true 
-              };
-            }
-            
-            // Still pending - call status update callback
-            if (onStatusUpdate) {
-              onStatusUpdate({
-                attempt: attempts + 1,
-                maxAttempts,
-                status: 'pending',
-                message: 'Waiting for transaction confirmation...',
-                data: txData
-              });
-            }
-          }
-        } catch (e) {
-          console.log(`Transaction status check error on attempt ${attempts + 1}:`, e.message);
-          // Continue polling on error
-        }
-        
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        attempts++;
-      }
-      
-      // Timeout reached - still provide explorer link
       let explorerUrl = '';
       if (this.networkConfig && this.networkConfig.explorerUrl) {
         explorerUrl = `${this.networkConfig.explorerUrl}/tx/${txHash}`;
       }
       
+      // Extract wallet address from events if this is a wallet creation transaction
+      let extractedWalletAddress = null;
+      if (waitResult.success && waitResult.data && waitResult.data.output && waitResult.data.output.Move && waitResult.data.output.Move.events) {
+        const events = waitResult.data.output.Move.events;
+        const walletCreatedEvent = events.find(event => 
+          event.type && event.type.includes('::multisig_wallet::WalletCreatedEvent')
+        );
+        
+        if (walletCreatedEvent && walletCreatedEvent.data && walletCreatedEvent.data.wallet_address) {
+          extractedWalletAddress = walletCreatedEvent.data.wallet_address;
+          console.log('Extracted wallet address from events:', extractedWalletAddress);
+        }
+      }
+      
+      // Call status update callback if provided
+      if (onStatusUpdate) {
+        onStatusUpdate({
+          attempt: 1,
+          maxAttempts: 1,
+          status: waitResult.success ? 'success' : 'failed',
+          message: waitResult.success ? 'Transaction confirmed successfully' : 'Transaction failed',
+          explorerUrl: explorerUrl,
+          data: waitResult.data,
+          final: true
+        });
+      }
+      
       return { 
-        success: false, 
-        status: 'timeout',
-        error: 'Transaction confirmation timeout - please check manually',
-        message: 'Transaction status check timed out. Please verify status manually.',
+        success: waitResult.success, 
+        status: waitResult.success ? 'success' : 'failed',
+        message: waitResult.success ? 'Transaction confirmed successfully' : 'Transaction failed',
         explorerUrl: explorerUrl,
-        confirmed: false 
+        data: waitResult.data,
+        confirmed: true,
+        walletAddress: extractedWalletAddress
       };
+      
     } catch (error) {
       let explorerUrl = '';
       if (this.networkConfig && this.networkConfig.explorerUrl) {
@@ -334,15 +289,31 @@ class SupraMultiSigAPI {
     };
 
     // Submit create wallet request to blockchain
-
     const result = await this.client.submitTransaction(walletSubmitFn, payload);
-    await this.client.waitForTransaction(result.hash);
     
-    return { 
-      success: true, 
-      txHash: result.hash,
-      walletAddress: result.changes?.[0]?.address
-    };
+    // Check transaction status immediately for success detection
+    const statusResult = await this.checkTransactionStatus(result.hash);
+    
+    if (statusResult.confirmed && statusResult.success) {
+      return { 
+        success: true, 
+        txHash: result.hash,
+        walletAddress: statusResult.walletAddress || result.changes?.[0]?.address
+      };
+    } else if (statusResult.confirmed && !statusResult.success) {
+      return { 
+        success: false, 
+        error: statusResult.error || statusResult.message || 'Wallet creation failed',
+        txHash: result.hash
+      };
+    } else {
+      // If status is not yet confirmed, still return success but caller can check status later
+      return { 
+        success: true, 
+        txHash: result.hash,
+        walletAddress: statusResult.walletAddress || result.changes?.[0]?.address
+      };
+    }
   } catch (error) {
     return { success: false, error: error.message };
   }
@@ -373,12 +344,31 @@ class SupraMultiSigAPI {
       // Submit transaction to blockchain
       const result = await this.client.submitTransaction(walletSubmitFn, payload);
       
-      return { 
-        success: true, 
-        txHash: result.hash,
-        transactionId: result.events?.[0]?.data?.tx_id,
-        needsStatusCheck: true
-      };
+      // Check transaction status immediately for success detection
+      const statusResult = await this.checkTransactionStatus(result.hash);
+      
+      if (statusResult.confirmed && statusResult.success) {
+        return { 
+          success: true, 
+          txHash: result.hash,
+          transactionId: result.events?.[0]?.data?.tx_id || statusResult.data?.output?.Move?.events?.find(e => e.data?.tx_id)?.data?.tx_id,
+          needsStatusCheck: false // No need for additional status checking
+        };
+      } else if (statusResult.confirmed && !statusResult.success) {
+        return { 
+          success: false, 
+          error: statusResult.error || statusResult.message || 'Transaction failed',
+          txHash: result.hash
+        };
+      } else {
+        // If status is not yet confirmed, return with needsStatusCheck flag
+        return { 
+          success: true, 
+          txHash: result.hash,
+          transactionId: result.events?.[0]?.data?.tx_id,
+          needsStatusCheck: true
+        };
+      }
     } catch (error) {
       return { success: false, error: error.message };
     }
@@ -398,7 +388,22 @@ class SupraMultiSigAPI {
       };
 
       const result = await this.client.submitTransaction(walletSubmitFn, payload);
-      return { success: true, txHash: result.hash };
+      
+      // Check transaction status immediately for success detection
+      const statusResult = await this.checkTransactionStatus(result.hash);
+      
+      if (statusResult.confirmed && statusResult.success) {
+        return { success: true, txHash: result.hash };
+      } else if (statusResult.confirmed && !statusResult.success) {
+        return { 
+          success: false, 
+          error: statusResult.error || statusResult.message || 'Confirmation failed',
+          txHash: result.hash
+        };
+      } else {
+        // If status is not yet confirmed, still return success but caller can check status later
+        return { success: true, txHash: result.hash };
+      }
     } catch (error) {
       return { success: false, error: error.message };
     }
@@ -418,7 +423,22 @@ class SupraMultiSigAPI {
       };
 
       const result = await this.client.submitTransaction(owner, payload);
-      return { success: true, txHash: result.hash };
+      
+      // Check transaction status immediately for success detection
+      const statusResult = await this.checkTransactionStatus(result.hash);
+      
+      if (statusResult.confirmed && statusResult.success) {
+        return { success: true, txHash: result.hash };
+      } else if (statusResult.confirmed && !statusResult.success) {
+        return { 
+          success: false, 
+          error: statusResult.error || statusResult.message || 'Revoke confirmation failed',
+          txHash: result.hash
+        };
+      } else {
+        // If status is not yet confirmed, still return success but caller can check status later
+        return { success: true, txHash: result.hash };
+      }
     } catch (error) {
       return { success: false, error: error.message };
     }
@@ -438,9 +458,22 @@ class SupraMultiSigAPI {
       };
 
       const result = await this.client.submitTransaction(walletSubmitFn, payload);
-      await this.client.waitForTransaction(result.hash);
       
-      return { success: true, txHash: result.hash };
+      // Check transaction status immediately for success detection
+      const statusResult = await this.checkTransactionStatus(result.hash);
+      
+      if (statusResult.confirmed && statusResult.success) {
+        return { success: true, txHash: result.hash };
+      } else if (statusResult.confirmed && !statusResult.success) {
+        return { 
+          success: false, 
+          error: statusResult.error || statusResult.message || 'Transaction execution failed',
+          txHash: result.hash
+        };
+      } else {
+        // If status is not yet confirmed, still return success but caller can check status later
+        return { success: true, txHash: result.hash };
+      }
     } catch (error) {
       return { success: false, error: error.message };
     }
@@ -477,13 +510,31 @@ class SupraMultiSigAPI {
       };
 
       const result = await this.client.submitTransaction(proposer, payload);
-      return { 
-        success: true, 
-        txHash: result.hash,
-        proposalId: result.events?.[0]?.data?.proposal_id
-      };
+      
+      // Check transaction status immediately for success detection
+      const statusResult = await this.checkTransactionStatus(result.hash);
+      
+      if (statusResult.confirmed && statusResult.success) {
+        return { 
+          success: true, 
+          txHash: result.hash,
+          proposalId: result.events?.[0]?.data?.proposal_id || statusResult.data?.output?.Move?.events?.find(e => e.data?.proposal_id)?.data?.proposal_id
+        };
+      } else if (statusResult.confirmed && !statusResult.success) {
+        return { 
+          success: false, 
+          error: statusResult.error || statusResult.message || 'Add owner proposal failed',
+          txHash: result.hash
+        };
+      } else {
+        // If status is not yet confirmed, still return success but caller can check status later
+        return { 
+          success: true, 
+          txHash: result.hash,
+          proposalId: result.events?.[0]?.data?.proposal_id
+        };
+      }
     } catch (error) {
-
       return { success: false, error: error.message };
     }
   }
@@ -502,13 +553,31 @@ class SupraMultiSigAPI {
       };
 
       const result = await this.client.submitTransaction(proposer, payload);
-      return { 
-        success: true, 
-        txHash: result.hash,
-        proposalId: result.events?.[0]?.data?.proposal_id
-      };
+      
+      // Check transaction status immediately for success detection
+      const statusResult = await this.checkTransactionStatus(result.hash);
+      
+      if (statusResult.confirmed && statusResult.success) {
+        return { 
+          success: true, 
+          txHash: result.hash,
+          proposalId: result.events?.[0]?.data?.proposal_id || statusResult.data?.output?.Move?.events?.find(e => e.data?.proposal_id)?.data?.proposal_id
+        };
+      } else if (statusResult.confirmed && !statusResult.success) {
+        return { 
+          success: false, 
+          error: statusResult.error || statusResult.message || 'Remove owner proposal failed',
+          txHash: result.hash
+        };
+      } else {
+        // If status is not yet confirmed, still return success but caller can check status later
+        return { 
+          success: true, 
+          txHash: result.hash,
+          proposalId: result.events?.[0]?.data?.proposal_id
+        };
+      }
     } catch (error) {
-
       return { success: false, error: error.message };
     }
   }
@@ -527,13 +596,31 @@ class SupraMultiSigAPI {
       };
 
       const result = await this.client.submitTransaction(proposer, payload);
-      return { 
-        success: true, 
-        txHash: result.hash,
-        proposalId: result.events?.[0]?.data?.proposal_id
-      };
+      
+      // Check transaction status immediately for success detection
+      const statusResult = await this.checkTransactionStatus(result.hash);
+      
+      if (statusResult.confirmed && statusResult.success) {
+        return { 
+          success: true, 
+          txHash: result.hash,
+          proposalId: result.events?.[0]?.data?.proposal_id || statusResult.data?.output?.Move?.events?.find(e => e.data?.proposal_id)?.data?.proposal_id
+        };
+      } else if (statusResult.confirmed && !statusResult.success) {
+        return { 
+          success: false, 
+          error: statusResult.error || statusResult.message || 'Change threshold proposal failed',
+          txHash: result.hash
+        };
+      } else {
+        // If status is not yet confirmed, still return success but caller can check status later
+        return { 
+          success: true, 
+          txHash: result.hash,
+          proposalId: result.events?.[0]?.data?.proposal_id
+        };
+      }
     } catch (error) {
-
       return { success: false, error: error.message };
     }
   }
@@ -552,13 +639,31 @@ class SupraMultiSigAPI {
       };
 
       const result = await this.client.submitTransaction(proposer, payload);
-      return { 
-        success: true, 
-        txHash: result.hash,
-        proposalId: result.events?.[0]?.data?.proposal_id
-      };
+      
+      // Check transaction status immediately for success detection
+      const statusResult = await this.checkTransactionStatus(result.hash);
+      
+      if (statusResult.confirmed && statusResult.success) {
+        return { 
+          success: true, 
+          txHash: result.hash,
+          proposalId: result.events?.[0]?.data?.proposal_id || statusResult.data?.output?.Move?.events?.find(e => e.data?.proposal_id)?.data?.proposal_id
+        };
+      } else if (statusResult.confirmed && !statusResult.success) {
+        return { 
+          success: false, 
+          error: statusResult.error || statusResult.message || 'Increase limit proposal failed',
+          txHash: result.hash
+        };
+      } else {
+        // If status is not yet confirmed, still return success but caller can check status later
+        return { 
+          success: true, 
+          txHash: result.hash,
+          proposalId: result.events?.[0]?.data?.proposal_id
+        };
+      }
     } catch (error) {
-
       return { success: false, error: error.message };
     }
   }
@@ -577,9 +682,23 @@ class SupraMultiSigAPI {
       };
 
       const result = await this.client.submitTransaction(voter, payload);
-      return { success: true, txHash: result.hash };
+      
+      // Check transaction status immediately for success detection
+      const statusResult = await this.checkTransactionStatus(result.hash);
+      
+      if (statusResult.confirmed && statusResult.success) {
+        return { success: true, txHash: result.hash };
+      } else if (statusResult.confirmed && !statusResult.success) {
+        return { 
+          success: false, 
+          error: statusResult.error || statusResult.message || 'Vote proposal failed',
+          txHash: result.hash
+        };
+      } else {
+        // If status is not yet confirmed, still return success but caller can check status later
+        return { success: true, txHash: result.hash };
+      }
     } catch (error) {
-
       return { success: false, error: error.message };
     }
   }
@@ -598,9 +717,22 @@ class SupraMultiSigAPI {
       };
 
       const result = await this.client.submitTransaction(executor, payload);
-      await this.client.waitForTransaction(result.hash);
       
-      return { success: true, txHash: result.hash };
+      // Check transaction status immediately for success detection
+      const statusResult = await this.checkTransactionStatus(result.hash);
+      
+      if (statusResult.confirmed && statusResult.success) {
+        return { success: true, txHash: result.hash };
+      } else if (statusResult.confirmed && !statusResult.success) {
+        return { 
+          success: false, 
+          error: statusResult.error || statusResult.message || 'Proposal execution failed',
+          txHash: result.hash
+        };
+      } else {
+        // If status is not yet confirmed, still return success but caller can check status later
+        return { success: true, txHash: result.hash };
+      }
     } catch (error) {
 
       return { success: false, error: error.message };

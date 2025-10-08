@@ -8,6 +8,7 @@ import { Footer } from './components/layout/Footer';
 import { WalletDashboard } from './features/wallet/WalletDashboard';
 import { WalletConnectModal } from './features/wallet/WalletConnectModal';
 import { CreateWalletModal } from './features/wallet/CreateWalletModal';
+import { WalletCreationProgressModal } from './features/wallet/WalletCreationProgressModal';
 import { TransactionModal } from './features/transactions/TransactionModal';
 import { TransactionProgressModal } from './features/transactions/TransactionProgressModal';
 import { SubscriptionModal } from './features/subscriptions/SubscriptionModal';
@@ -64,6 +65,15 @@ const App = () => {
     statusInfo: null // { attempt, maxAttempts, status }
   });
 
+  const [walletCreationProgress, setWalletCreationProgress] = useState({
+    isOpen: false,
+    stage: 'submitting', // 'submitting', 'confirming', 'success', 'error'
+    txHash: null,
+    error: null,
+    statusInfo: null, // { attempt, maxAttempts, status }
+    walletAddress: null
+  });
+
   const handleConnectWallet = () => setShowWalletModal(true);
   const handleDisconnectWallet = () => {
     disconnectWallet();
@@ -95,31 +105,50 @@ const App = () => {
   };
 
   const handleCreateWallet = async (walletData) => {
-    const result = await createWallet(walletData);
-    if (result.success) {
-      // Check if this is a pending refresh case
-      if (result.wallet?.txHash === 'pending_refresh' || result.wallet?.txHash === 'pending_refresh_fallback') {
-        success('Wallet creation initiated! Page will refresh shortly to show your new wallet.', {
-          title: 'Creation In Progress',
-          message: 'The transaction has been submitted successfully. Refreshing page...'
-        });
-        
-        // Refresh after showing the success message
-        setTimeout(() => {
-          window.location.reload();
-        }, 3000);
-      } else {
-        success('Wallet created successfully!', {
-          title: 'Success',
-          message: result.wallet?.address ? `New MultiSig wallet created at ${result.wallet.address.slice(0, 10)}...` : 'New MultiSig wallet created!'
-        });
-      }
+    try {
+      // Close the create wallet modal and show progress modal
       setShowCreateWallet(false);
-    } else {
-      error('Failed to create wallet', {
-        title: 'Creation Error',
-        message: result.error
+      setWalletCreationProgress({
+        isOpen: true,
+        stage: 'submitting',
+        txHash: null,
+        error: null,
+        statusInfo: null,
+        walletAddress: null
       });
+
+      // Initialize Supra API if needed
+      if (!supraApi.isInitialized) {
+        await supraApi.initialize();
+      }
+
+      // Submit wallet creation transaction
+      const result = await createWallet(walletData);
+      
+      if (result.success && result.txHash) {
+        // Wallet creation was successful - show success immediately
+        const networkConfig = getNetworkConfig(getCurrentNetwork());
+        setWalletCreationProgress(prev => ({
+          ...prev,
+          stage: 'success',
+          txHash: result.txHash,
+          walletAddress: result.walletAddress,
+          explorerUrl: `${networkConfig.explorerUrl}/tx/${result.txHash}`
+        }));
+      } else {
+        // Wallet creation failed
+        setWalletCreationProgress(prev => ({
+          ...prev,
+          stage: 'error',
+          error: result.error || 'Wallet creation failed'
+        }));
+      }
+    } catch (error) {
+      setWalletCreationProgress(prev => ({
+        ...prev,
+        stage: 'error',
+        error: error.message
+      }));
     }
   };
 
@@ -381,6 +410,26 @@ const App = () => {
           error={transactionProgress.error}
           explorerUrl={getNetworkConfig(getCurrentNetwork()).explorerUrl.replace('/tx', '')}
           statusInfo={transactionProgress.statusInfo}
+        />
+
+        <WalletCreationProgressModal
+          isOpen={walletCreationProgress.isOpen}
+          onClose={() => {
+            setWalletCreationProgress(prev => ({ ...prev, isOpen: false }));
+            // Auto-refresh wallets when modal closes
+            if (walletCreationProgress.stage === 'success' || walletCreationProgress.stage === 'timeout') {
+              // Refresh the full wallet list after successful creation
+              setTimeout(() => {
+                window.location.reload();
+              }, 1000);
+            }
+          }}
+          stage={walletCreationProgress.stage}
+          txHash={walletCreationProgress.txHash}
+          error={walletCreationProgress.error}
+          explorerUrl={getNetworkConfig(getCurrentNetwork()).explorerUrl.replace('/tx', '')}
+          statusInfo={walletCreationProgress.statusInfo}
+          walletAddress={walletCreationProgress.walletAddress}
         />
 
         <SubscriptionModal
