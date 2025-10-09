@@ -1,7 +1,7 @@
 // Supra Blockchain API Integration
 // Based on multisig_addr Move contract modules
 
-import { SUPRA_CONFIG, getNetworkConfig, getCurrentNetwork, getContractAddresses } from './supraConfig';
+import { SUPRA_CONFIG, getNetworkConfig, getCurrentNetwork, getContractAddresses, getModuleAddresses } from './supraConfig';
 import { executeTransaction } from './transactionHandler';
 
 // Real Supra RPC Client implementation
@@ -174,44 +174,10 @@ class SupraRpcClient {
   }
 }
 
-// Helper function to get module addresses for current network
-const getModuleAddresses = (networkName = null) => {
-  const contracts = getContractAddresses(networkName);
-  return {
-    MULTISIG_WALLET: `${contracts.MULTISIG_WALLET}::multisig_wallet`,
-    MULTISIG_TRANSACTIONS: `${contracts.MULTISIG_TRANSACTIONS}::multisig_transactions`, 
-    FEE_MANAGEMENT: `${contracts.FEE_MANAGEMENT}::fee_management`,
-    RECURRING_TRANSACTIONS: `${contracts.FEE_MANAGEMENT}::recurring_transactions`,
-  };
-};
-
-// Transaction status constants
-export const TRANSACTION_STATUS = {
-  PENDING: 0,
-  EXECUTED: 1,
-  FAILED: 2,
-  CANCELLED: 3
-};
-
-// Proposal type constants  
-export const PROPOSAL_TYPES = {
-  REMOVE_OWNER: 1,
-  CHANGE_THRESHOLD: 2,
-  ADD_OWNER: 3,
-  INCREASE_LIMIT: 4
-};
-
-// Error codes
-export const ERROR_CODES = {
-  E_NOT_OWNER: 1,
-  E_INVALID_THRESHOLD: 4,
-  E_INSUFFICIENT_CONFIRMATIONS: 6,
-  E_INSUFFICIENT_BALANCE: 11,
-  E_COOLING_PERIOD_ACTIVE: 15,
-  E_TIER_NOT_FOUND: 2
-};
-
-// Export constants from config
+// Export constants from config for backward compatibility
+export const TRANSACTION_STATUS = SUPRA_CONFIG.TRANSACTION_STATUS;
+export const PROPOSAL_TYPES = SUPRA_CONFIG.PROPOSAL_TYPES;
+export const ERROR_CODES = SUPRA_CONFIG.ERROR_CODES;
 export const CONSTANTS = SUPRA_CONFIG.CONSTANTS;
 
 class SupraMultiSigAPI {
@@ -740,7 +706,7 @@ class SupraMultiSigAPI {
       const moduleAddresses = this.getModuleAddresses();
       
       const result = await this.client.view({
-        function: `${moduleAddresses.MULTISIG_WALLET}::find_my_wallets`,
+        function: `${moduleAddresses.MULTISIG_WALLET}::find_my_wallets_global`,
         type_arguments: [],
         arguments: [ownerAddress]
       });
