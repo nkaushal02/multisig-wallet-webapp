@@ -10,12 +10,14 @@ export const WalletDashboard = ({
   selectedWallet, 
   transactions,
   isLoading,
+  connectedAddress,
   onSelectWallet, 
   onCreateWallet,
   onNewTransaction,
   onNewSubscription,
   onConfirmTransaction,
   onExecuteTransaction,
+  onStatusUpdate,
 }) => {
   const [activeTab, setActiveTab] = useState('overview');
   const currentNetwork = getCurrentNetwork().toLowerCase(); // Convert to lowercase for consistency
@@ -59,6 +61,8 @@ export const WalletDashboard = ({
                 network={currentNetwork}
                 isSelected={selectedWallet?.address === wallet.address}
                 onClick={() => onSelectWallet(wallet)}
+                userAddress={connectedAddress}
+                onStatusUpdate={onStatusUpdate}
               />
             ))}
           </div>

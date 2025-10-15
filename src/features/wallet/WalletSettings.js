@@ -305,6 +305,9 @@ export const WalletSettings = ({ wallet }) => {
   const [showOwnersModal, setShowOwnersModal] = useState(false);
   const [showThresholdModal, setShowThresholdModal] = useState(false);
   const [showTransferLimitModal, setShowTransferLimitModal] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const [checkingPauseStatus, setCheckingPauseStatus] = useState(true);
+  const [emergencyLoading, setEmergencyLoading] = useState(false);
   const [transactionProgress, setTransactionProgress] = useState({
     isOpen: false,
     stage: 'submitting',
@@ -313,7 +316,24 @@ export const WalletSettings = ({ wallet }) => {
     statusInfo: null
   });
 
-  const { submitTransaction: walletSubmit } = useWalletConnection();
+  const { submitTransaction: walletSubmit, connectedAddress } = useWalletConnection();
+
+  // Check wallet pause status
+  const checkPauseStatus = useCallback(async () => {
+    if (!wallet.address) return;
+    
+    try {
+      setCheckingPauseStatus(true);
+      const result = await supraApi.isPaused(wallet.address);
+      if (result.success) {
+        setIsPaused(result.data.paused);
+      }
+    } catch (error) {
+      console.error('Error checking pause status:', error);
+    } finally {
+      setCheckingPauseStatus(false);
+    }
+  }, [wallet.address]);
 
   // Load owners and their Supra names
   const loadOwnersData = useCallback(async () => {
@@ -341,7 +361,8 @@ export const WalletSettings = ({ wallet }) => {
 
   useEffect(() => {
     loadOwnersData();
-  }, [loadOwnersData]);
+    checkPauseStatus();
+  }, [loadOwnersData, checkPauseStatus]);
 
   const handleAddOwner = async (newOwnerAddress) => {
     try {
@@ -525,6 +546,87 @@ export const WalletSettings = ({ wallet }) => {
     }
   };
 
+  const handleTransactionProgress = (update) => {
+    if (update.status === 'pending' || update.status === 'submitting') {
+      setTransactionProgress({
+        isOpen: true,
+        stage: 'submitting',
+        txHash: update.data?.txHash || null,
+        error: null,
+        statusInfo: update
+      });
+    } else if (update.status === 'success') {
+      setTransactionProgress(prev => ({
+        ...prev,
+        stage: 'success',
+        txHash: update.data?.txHash || prev.txHash,
+        statusInfo: update
+      }));
+    } else if (update.status === 'error') {
+      setTransactionProgress(prev => ({
+        ...prev,
+        stage: 'error',
+        error: update.message || update.error || 'Transaction failed',
+        statusInfo: update
+      }));
+    }
+  };
+
+  const handleEmergencyPause = async () => {
+    if (!wallet.address || !connectedAddress || !walletSubmit) return;
+
+    try {
+      setEmergencyLoading(true);
+      
+      const result = await supraApi.emergencyPause(
+        walletSubmit,
+        wallet.address,
+        handleTransactionProgress
+      );
+
+      if (result.success) {
+        setIsPaused(true);
+      }
+    } catch (error) {
+      console.error('Emergency pause failed:', error);
+      handleTransactionProgress({
+        status: 'error',
+        message: error.message || 'Failed to pause wallet'
+      });
+    } finally {
+      setEmergencyLoading(false);
+    }
+  };
+
+  const handleProposeUnpause = async () => {
+    if (!wallet.address || !connectedAddress || !walletSubmit) return;
+
+    try {
+      setEmergencyLoading(true);
+      
+      const result = await supraApi.proposeUnpause(
+        walletSubmit,
+        wallet.address,
+        handleTransactionProgress
+      );
+
+      if (result.success) {
+        // Refresh after proposal creation
+        setTimeout(() => {
+          window.location.reload();
+        }, 2000);
+      }
+    } catch (error) {
+      console.error('Propose unpause failed:', error);
+      handleTransactionProgress({
+        status: 'error',
+        message: error.message || 'Failed to create unpause proposal'
+      });
+    } finally {
+      setEmergencyLoading(false);
+    }
+  };
+
   if (loading) {
     return (
       <Card>
@@ -577,6 +679,39 @@ export const WalletSettings = ({ wallet }) => {
             description={`${wallet.limit?.toLocaleString() || '0'} SUPRA per transaction`}
             onEdit={() => setShowTransferLimitModal(true)}
           />
+          
+          <SettingSection 
+            title="Emergency Controls" 
+            description={checkingPauseStatus ? 'Checking status...' : isPaused ? 'Wallet is currently PAUSED' : 'Wallet is active and operational'}
+          >
+            <div className="flex items-center justify-between">
+              <div className="text-sm text-gray-400 max-w-md">
+                {isPaused 
+                  ? 'Create a governance proposal to unpause the wallet. All owners will need to vote.' 
+                  : 'Emergency pause instantly stops all wallet operations. Any owner can trigger this action.'
+                }
+              </div>
+              <div className="ml-4">
+                {isPaused ? (
+                  <Button 
+                    onClick={handleProposeUnpause}
+                    disabled={emergencyLoading || checkingPauseStatus}
+                    className="px-4 py-2 text-sm bg-orange-600 hover:bg-orange-700 text-white"
+                  >
+                    {emergencyLoading ? 'Creating...' : 'Propose Unpause'}
+                  </Button>
+                ) : (
+                  <Button 
+                    onClick={handleEmergencyPause}
+                    disabled={emergencyLoading || checkingPauseStatus}
+                    className="px-4 py-2 text-sm bg-red-600 hover:bg-red-700 text-white"
+                  >
+                    {emergencyLoading ? 'Pausing...' : 'Emergency Pause'}
+                  </Button>
+                )}
+              </div>
+            </div>
+          </SettingSection>
         </div>
       </Card>
 

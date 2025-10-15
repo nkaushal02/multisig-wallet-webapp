@@ -329,6 +329,7 @@ const App = () => {
                   transactions={transactions}
                   proposals={proposals}
                   isLoading={isLoading}
+                  connectedAddress={connectedAddress}
                   onSelectWallet={setSelectedWallet}
                   onCreateWallet={() => setShowCreateWallet(true)}
                   onNewTransaction={() => setShowTransactionModal(true)}
@@ -338,6 +339,13 @@ const App = () => {
                   onCreateProposal={handleCreateProposal}
                   onVoteProposal={handleVoteProposal}
                   onExecuteProposal={handleExecuteProposal}
+                  onStatusUpdate={(update) => {
+                    if (update.status === 'success') {
+                      success(update.message || 'Operation completed successfully');
+                    } else if (update.status === 'error') {
+                      error(update.message || 'Operation failed');
+                    }
+                  }}
                 />
               ) : (
                 <WelcomeScreen 

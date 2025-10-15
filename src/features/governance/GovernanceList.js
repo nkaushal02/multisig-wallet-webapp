@@ -27,6 +27,7 @@ const ProposalItem = ({
       case 2: return 'Change Threshold';
       case 3: return 'Add Owner';
       case 4: return 'Increase Transfer Limit';
+      case 5: return 'Unpause Wallet';
       default: return 'Unknown Proposal';
     }
   };
@@ -43,6 +44,8 @@ const ProposalItem = ({
       case 4: // Increase Transfer Limit
         const formattedAmount = supraApi.formatSupraAmount(parseInt(newValue || 0));
         return `Increase transfer limit to: ${formattedAmount}`;
+      case 5: // Unpause Wallet
+        return 'Resume normal wallet operations (unpause)';
       default:
         return 'Unknown proposal type';
     }

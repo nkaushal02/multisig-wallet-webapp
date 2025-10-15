@@ -1,7 +1,7 @@
 // Supra Blockchain API Integration
 // Based on multisig_addr Move contract modules
 
-import { SUPRA_CONFIG, getNetworkConfig, getCurrentNetwork, getContractAddresses, getModuleAddresses } from './supraConfig';
+import { SUPRA_CONFIG, getNetworkConfig, getCurrentNetwork, getModuleAddresses } from './supraConfig';
 import { executeTransaction } from './transactionHandler';
 
 // Real Supra RPC Client implementation
@@ -561,6 +561,98 @@ class SupraMultiSigAPI {
     });
   }
 
+  // EMERGENCY FUNCTIONS
+
+  async emergencyPause(walletSubmitFn, walletAddress, onProgressUpdate = null) {
+    this.ensureInitialized();
+    
+    const moduleAddresses = this.getModuleAddresses();
+    const payload = {
+      function: `${moduleAddresses.MULTISIG_WALLET}::emergency_pause`,
+      type_arguments: [],
+      arguments: [
+        walletAddress
+      ]
+    };
+
+    const result = await executeTransaction({
+      walletSubmitFn,
+      payload,
+      onProgressUpdate,
+      rpcClient: this.client
+    });
+
+    return result;
+  }
+
+  async proposeUnpause(walletSubmitFn, walletAddress, onProgressUpdate = null) {
+    this.ensureInitialized();
+    
+    const moduleAddresses = this.getModuleAddresses();
+    const payload = {
+      function: `${moduleAddresses.MULTISIG_WALLET}::propose_unpause`,
+      type_arguments: [],
+      arguments: [
+        walletAddress
+      ]
+    };
+
+    // Use unified transaction handler
+    const result = await executeTransaction({
+      walletSubmitFn,
+      payload,
+      onProgressUpdate,
+      rpcClient: this.client
+    });
+
+    // Extract proposal ID from transaction data if available
+    if (result.success && result.data?.output?.Move?.events) {
+      const events = result.data.output.Move.events;
+      const proposalEvent = events.find(e => e.data?.proposal_id);
+      if (proposalEvent) {
+        result.proposalId = proposalEvent.data.proposal_id;
+      }
+    }
+
+    return result;
+  }
+
+  async isPaused(walletAddress) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const result = await this.client.view({
+        function: `${moduleAddresses.MULTISIG_WALLET}::is_wallet_paused`,
+        type_arguments: [],
+        arguments: [walletAddress]
+      });
+      
+      // Parse boolean response
+      let paused = false;
+      
+      if (result && result.result && Array.isArray(result.result) && result.result[0] !== undefined) {
+        // Standard response format: { result: [true] }
+        paused = result.result[0] === true || result.result[0] === 'true';
+      } else if (result && Array.isArray(result) && result[0] !== undefined) {
+        // Alternative format: [true]
+        paused = result[0] === true || result[0] === 'true';
+      } else if (result !== undefined && result !== null) {
+        // Direct value format
+        paused = result === true || result === 'true';
+      }
+      
+      return { 
+        success: true, 
+        data: {
+          paused: paused,
+          status: paused ? 'Paused' : 'Active'
+        }
+      };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
   // 4. VIEW FUNCTIONS
 
   async getOwners(walletAddress) {
@@ -936,14 +1028,22 @@ class SupraMultiSigAPI {
       });
       
       // Handle the response structure: { "result": [[ { proposal1 }, { proposal2 } ]] }
-      let proposalsData = null;
+      let proposalsData = [];
       
       if (result && result.result && Array.isArray(result.result)) {
         // Standard response format: { result: [[proposals]] }
-        proposalsData = result.result;
+        if (result.result.length > 0 && Array.isArray(result.result[0])) {
+          proposalsData = result.result[0]; // Extract the inner array
+        } else {
+          proposalsData = result.result; // Direct array
+        }
       } else if (result && Array.isArray(result)) {
-        // Alternative format: [[proposals]]
-        proposalsData = result;
+        // Alternative format: [[proposals]] or [proposals]
+        if (result.length > 0 && Array.isArray(result[0])) {
+          proposalsData = result[0]; // Extract the inner array
+        } else {
+          proposalsData = result; // Direct array
+        }
       }
       
       return { success: true, data: proposalsData || [] };
@@ -1072,12 +1172,16 @@ class SupraMultiSigAPI {
   }
 
   getProposalTypeText(type) {
-    switch (type) {
+    // Convert to number to handle both string and number inputs
+    const numericType = parseInt(type);
+    
+    switch (numericType) {
       case PROPOSAL_TYPES.REMOVE_OWNER: return 'Remove Owner';
       case PROPOSAL_TYPES.CHANGE_THRESHOLD: return 'Change Threshold';
       case PROPOSAL_TYPES.ADD_OWNER: return 'Add Owner';
       case PROPOSAL_TYPES.INCREASE_LIMIT: return 'Increase Limit';
-      default: return 'Unknown';
+      case PROPOSAL_TYPES.UNPAUSE: return 'Unpause Wallet';
+      default: return `Unknown (${type})`;
     }
   }
 
