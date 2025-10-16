@@ -67,6 +67,7 @@ export const useWalletConnection = () => {
       const connectionStatus = await walletManager.initialize();
       
       if (connectionStatus.connected) {
+        console.log('Wallet connection found:', connectionStatus);
         setWalletConnected(true);
         setConnectedAddress(connectionStatus.address);
         setSelectedWalletType(connectionStatus.walletType);
@@ -84,6 +85,7 @@ export const useWalletConnection = () => {
       const result = await walletManager.connectWallet(walletType);
       
       if (result.success) {
+        console.log('Wallet connected successfully:', result);
         setWalletConnected(true);
         setConnectedAddress(result.address);
         setSelectedWalletType(result.walletType);
@@ -151,6 +153,39 @@ export const useWalletConnection = () => {
     initializeAndCheck();
   }, [initializeAndCheck]);
 
+  // Force clean reconnection (useful when connection is stuck)
+  const forceReconnect = async (walletType) => {
+    try {
+      setIsConnecting(true);
+      
+      // Clear all connections and state
+      await walletManager.clearConnections();
+      setWalletConnected(false);
+      setConnectedAddress(null);
+      setSelectedWalletType(null);
+      setSigner(null);
+      
+      // Add a small delay to ensure cleanup is complete
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      // Attempt fresh connection
+      const result = await walletManager.connectWallet(walletType);
+      
+      if (result.success) {
+        setWalletConnected(true);
+        setConnectedAddress(result.address);
+        setSelectedWalletType(result.walletType);
+        setSigner(result.address);
+      }
+      
+      return result;
+    } catch (error) {
+      return { success: false, error: error.message };
+    } finally {
+      setIsConnecting(false);
+    }
+  };
+
   return {
     walletConnected,
     connectedAddress,
@@ -164,6 +199,7 @@ export const useWalletConnection = () => {
     getFaucetUrl,
     checkWalletConnections, // Check current connection status without clearing cache
     refreshWalletConnections, // Force refresh connections (clears cache)
+    forceReconnect, // Force clean reconnection (useful when connection is stuck)
     clearWalletCache: async () => {
       await walletManager.clearConnections();
       // Reset all state

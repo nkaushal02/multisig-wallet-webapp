@@ -41,6 +41,136 @@
 .gradient-bg {
   background: var(--bg-primary);
   min-height: 100vh;
+  width: 100%;
+  overflow-x: hidden;
+}
+
+/* ===== MOBILE VIEWPORT FIX ===== */
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  overflow-x: hidden;
+}
+
+#root {
+  width: 100%;
+  overflow-x: hidden;
+}
+
+/* ===== MOBILE-FIRST RESPONSIVE ===== */
+@media (max-width: 640px) {
+  html {
+    font-size: 14px; /* Smaller base font for mobile */
+    overflow-x: hidden; /* Prevent horizontal scroll */
+  }
+  
+  body {
+    -webkit-text-size-adjust: 100%; /* Prevent text scaling on mobile */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden; /* Prevent horizontal scroll */
+    max-width: 100vw; /* Ensure body doesn't exceed viewport */
+  }
+
+  /* Native app-like scrolling */
+  * {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Better tap targets */
+  button, a, [role="button"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* Prevent viewport overflow */
+  .container, main, section, div {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  /* Fix potential text overflow */
+  * {
+    word-wrap: break-word;
+    word-break: break-word;
+  }
+
+  /* Mobile-specific component adjustments */
+  .stat-card {
+    padding: 0.5rem;
+  }
+  
+  .stat-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+  
+  .stat-label {
+    font-size: 0.7rem;
+    line-height: 1;
+    margin-bottom: 0.25rem;
+  }
+  
+  .stat-value {
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  
+  .stat-unit {
+    font-size: 0.625rem;
+    margin-top: 0.125rem;
+  }
+
+  /* Action buttons mobile optimization */
+  .action-btn {
+    padding: 0.5rem;
+    font-size: 0.8rem;
+  }
+  
+  .activity-item {
+    padding: 0.5rem;
+  }
+
+  /* Mobile card optimizations */
+  .mobile-card-compact {
+    padding: 0.75rem !important;
+    border-radius: 0.5rem !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+  }
+
+  /* Reduce default margins on mobile */
+  .mobile-spacing-tight {
+    margin-bottom: 0.75rem !important;
+  }
+
+  /* Grid container fixes for mobile */
+  .grid {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Address display fixes */
+  .wallet-address, .address-display {
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  /* Safe area for mobile bottom navigation */
+  body {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/* ===== MOBILE SAFE AREAS ===== */
+.h-safe-area-inset-bottom {
+  height: env(safe-area-inset-bottom);
+  min-height: 8px; /* Fallback for devices without safe area */
 }
 
 /* ===== LAYOUT COMPONENTS ===== */

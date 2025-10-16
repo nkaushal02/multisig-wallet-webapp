@@ -4,11 +4,13 @@ import { Modal, Button } from '../../components/ui';
 import { WalletIcon } from '../../components/ui/WalletIcon';
 import { useWalletDetection } from '../../hooks/useWalletDetection';
 
-export const WalletConnectModal = ({ isOpen, onClose, onConnect, isConnecting, onSuccess, onError }) => {
+export const WalletConnectModal = ({ isOpen, onClose, onConnect, isConnecting, onSuccess, onError, forceReconnect }) => {
   const { installedWallets, isDetecting, refreshDetection } = useWalletDetection();
 
-  const handleConnect = async (walletType) => {
-    const result = await onConnect(walletType);
+  const handleConnect = async (walletType, isForceReconnect = false) => {
+    const connectFunction = isForceReconnect && forceReconnect ? forceReconnect : onConnect;
+    const result = await connectFunction(walletType);
+    
     if (result.success) {
       onClose();
       onSuccess && onSuccess('Wallet connected successfully!', {
@@ -18,7 +20,9 @@ export const WalletConnectModal = ({ isOpen, onClose, onConnect, isConnecting, o
     } else {
       onError && onError(`Failed to connect wallet: ${result.error}`, {
         title: 'Connection Failed',
-        message: `Unable to connect ${walletType} wallet. Please try again.`
+        message: `Unable to connect ${walletType} wallet. Please try again.`,
+        walletType,
+        showForceReconnect: true
       });
     }
   };

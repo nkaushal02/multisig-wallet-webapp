@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Calendar, Play, Pause, Square, Plus, Eye } from 'lucide-react';
 import { Card, Button, EmptyState } from '../../components/ui';
+import { MobileFloatingActionButton } from '../../components/ui/MobileFloatingActionButton';
 import { supraApi } from '../../utils/supraApi';
 import { useWalletConnection } from '../../hooks/useWalletConnection';
 import { TransactionProgressModal } from '../transactions/TransactionProgressModal';
@@ -505,13 +506,14 @@ export const SubscriptionsList = ({ wallet }) => {
   return (
     <>
       <Card>
-        <div className="flex justify-between items-center mb-6">
-          <h3 className="text-xl font-bold text-white">Recurring Payments</h3>
+                <div className="flex justify-between items-center mb-4 sm:mb-6">
+          <h3 className="text-lg sm:text-xl font-bold text-white">Recurring Payments</h3>
           <Button 
             onClick={() => setShowCreateModal(true)}
-            className="flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700"
+            className="hidden sm:flex items-center space-x-2 px-4 py-2 bg-blue-600 hover:bg-blue-700"
           >
-            <Plus className="w-4 h-4 mr-2" /> New Subscription
+            <Plus className="w-4 h-4" />
+            <span>New Subscription</span>
           </Button>
         </div>
 
@@ -587,6 +589,12 @@ export const SubscriptionsList = ({ wallet }) => {
         }}
       />
 
+      {/* Mobile Floating Action Button */}
+      <MobileFloatingActionButton 
+        onClick={() => setShowCreateModal(true)}
+        ariaLabel="New Subscription"
+      />
+
       {/* Transaction Progress Modal */}
       <TransactionProgressModal
         isOpen={transactionProgress.isOpen}
@@ -596,9 +604,7 @@ export const SubscriptionsList = ({ wallet }) => {
         error={transactionProgress.error}
         statusInfo={transactionProgress.statusInfo}
         explorerUrl={transactionProgress.explorerUrl}
-        title="Subscription Management"
-        successMessage="Action Completed Successfully!"
-        successDescription="Your subscription action has been processed."
+        operationType={transactionProgress.operationType || 'subscription'}
       />
     </>
   );

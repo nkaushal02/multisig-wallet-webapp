@@ -93,6 +93,11 @@ export class WalletManager {
     this.currentWalletType = null;
   }
 
+  // Alias for clearAll to match the method called in refreshConnections
+  async clearConnections() {
+    return await this.clearAll();
+  }
+
   // Check current wallet connection status WITHOUT clearing cache
   async checkConnectionStatus() {
     // Check current wallet first

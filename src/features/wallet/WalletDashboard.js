@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { Plus, TrendingUp, Send, Users, Calendar, Settings, Wallet } from 'lucide-react';
 import { Button, EmptyState, LoadingState } from '../../components/ui';
+import { MobileFloatingActionButton } from '../../components/ui/MobileFloatingActionButton';
 import { WalletCard } from './WalletCard';
 import { WalletTabs } from './WalletTabs';
+import { MobileBottomNav } from '../../components/layout/MobileBottomNav';
 import { getCurrentNetwork } from '../../utils/supraConfig';
 
 export const WalletDashboard = ({ 
@@ -31,15 +33,16 @@ export const WalletDashboard = ({
   ];
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="mb-8">
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-2xl font-bold text-white">My Wallets</h2>
+    <>
+    <main className="w-full max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 py-4 sm:py-8 pb-20 sm:pb-8 overflow-x-hidden">
+      <div className="mb-6 sm:mb-8">
+        <div className="flex justify-between items-center mb-3 sm:mb-4">
+          <h2 className="text-xl sm:text-2xl font-bold text-white">My Wallets</h2>
           {/* Only show Create Wallet button if user already has wallets */}
           {myWallets && myWallets.length > 0 && (
             <Button
               onClick={onCreateWallet}
-              className="flex items-center space-x-2"
+              className="hidden sm:flex items-center space-x-2 px-4 py-2"
             >
               <Plus className="w-5 h-5" />
               <span>Create Wallet</span>
@@ -53,7 +56,7 @@ export const WalletDashboard = ({
             description="Fetching your MultiSig wallets from the blockchain..."
           />
         ) : myWallets && myWallets.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-4">
             {myWallets.map((wallet, idx) => (
               <WalletCard
                 key={idx}
@@ -79,19 +82,19 @@ export const WalletDashboard = ({
 
       {selectedWallet && (
         <>
-          <div className="flex space-x-2 mb-6 bg-slate-800/50 p-2 rounded-lg overflow-x-auto">
+          <div className="flex space-x-1 sm:space-x-2 mb-4 sm:mb-6 bg-slate-800/50 p-1.5 sm:p-2 rounded-lg overflow-x-auto">
             {tabs.map(tab => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center justify-center space-x-2 px-4 py-3 rounded-lg transition whitespace-nowrap ${
+                className={`flex items-center justify-center space-x-0 sm:space-x-2 px-2 sm:px-4 py-2 sm:py-3 rounded-lg transition whitespace-nowrap min-w-0 ${
                   activeTab === tab.id
                     ? 'text-white bg-[#43AA0B]'
                     : 'text-gray-400 hover:text-white hover:bg-slate-700/50'
                 }`}
               >
-                <tab.icon className="w-5 h-5" />
-                <span>{tab.label}</span>
+                <tab.icon className="w-4 h-4 sm:w-5 sm:h-5" />
+                <span className="hidden sm:inline text-sm sm:text-base ml-2">{tab.label}</span>
               </button>
             ))}
           </div>
@@ -108,5 +111,31 @@ export const WalletDashboard = ({
         </>
       )}
     </main>
+    
+    {/* Mobile Floating Action Button - always show for wallet creation */}
+    <MobileFloatingActionButton 
+      onClick={onCreateWallet}
+      ariaLabel="Create Wallet"
+    />
+
+    {/* Mobile Bottom Navigation */}
+    <MobileBottomNav 
+      activeTab={selectedWallet ? activeTab : 'wallets'}
+      onTabChange={(tab) => {
+        if (tab === 'wallets') {
+          // If wallets tab is selected, deselect current wallet to show wallet list
+          onSelectWallet(null);
+          return;
+        }
+        if (selectedWallet) {
+          setActiveTab(tab);
+        } else {
+          // If no wallet selected but trying to access wallet-specific tabs, do nothing
+          // User needs to select a wallet first
+        }
+      }}
+      walletConnected={!!selectedWallet}
+    />
+    </>
   );
 };

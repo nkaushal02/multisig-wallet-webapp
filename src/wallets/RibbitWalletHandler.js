@@ -31,9 +31,18 @@ export class RibbitWalletHandler {
     }
 
     async connect() {
+        // Ensure SDK is properly initialized before connection attempt
         if (!this.sdk) {
-            throw new Error('Ribbit SDK not initialized');
+            try {
+                const ribbitInstance = initSdk();
+                this.sdk = ribbitInstance;
+            } catch (error) {
+                throw new Error('Failed to initialize Ribbit SDK: ' + error.message);
+            }
         }
+
+        // Clear any previous wallet info to ensure clean state
+        this.walletInfo = null;
 
         // DApp metadata for Ribbit connection
         const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
@@ -44,22 +53,33 @@ export class RibbitWalletHandler {
             url: baseUrl,
         };
 
-        // Connecting to Ribbit Wallet
-        const walletInfo = await this.sdk.connectToWallet(dappMetadata);
+        try {
+            // Connecting to Ribbit Wallet
+            const walletInfo = await this.sdk.connectToWallet(dappMetadata);
 
-        if (walletInfo && walletInfo.connected) {
-            this.walletInfo = walletInfo;
-            return {
-                address: walletInfo.walletAddress,
-                walletInfo: walletInfo,
-            };
-        } else {
-            throw new Error('Ribbit Wallet connection rejected or failed');
+            if (walletInfo && walletInfo.connected) {
+                this.walletInfo = walletInfo;
+                return {
+                    address: walletInfo.walletAddress,
+                    walletInfo: walletInfo,
+                };
+            } else {
+                throw new Error('Ribbit Wallet connection rejected or failed');
+            }
+        } catch (error) {
+            // If connection fails, reinitialize SDK for next attempt
+            try {
+                const ribbitInstance = initSdk();
+                this.sdk = ribbitInstance;
+            } catch (reinitError) {
+                // SDK reinit error, will retry on next connect attempt
+            }
+            throw error;
         }
     }
 
     async disconnect() {
-        // Clear local state
+        // Clear local state first
         this.walletInfo = null;
 
         // Try to disconnect from SDK if it has a disconnect method
@@ -71,7 +91,16 @@ export class RibbitWalletHandler {
             // Note: Ribbit SDK disconnect error
         }
 
+        // Clear the SDK reference
         this.sdk = null;
+
+        // Force reinitialize the SDK to ensure clean state for next connection
+        try {
+            const ribbitInstance = initSdk();
+            this.sdk = ribbitInstance;
+        } catch (error) {
+            // SDK reinitialize error - will be retried on next connection attempt
+        }
     }
 
     async submitTransaction(payload) {

@@ -13,11 +13,22 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
     
     try {
       if (!connectedAddress) {
+        console.log('No connected address, clearing wallets');
         setMyWallets([]);
         return;
       }
       
+      console.log('Loading wallets for address:', connectedAddress);
+      console.log('supraApi initialized:', supraApi.isInitialized);
+      
+      // Ensure API is initialized
+      if (!supraApi.isInitialized) {
+        console.log('Initializing supraApi...');
+        await supraApi.initialize();
+      }
+      
       const result = await supraApi.findMyWallets(connectedAddress);
+      console.log('findMyWallets result:', result);
 
       if (result.success && result.data && result.data.length > 0) {
         const walletAddresses = result.data;
@@ -155,8 +166,10 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
           }
         }
         
+        console.log('Setting wallets:', walletDetails);
         setMyWallets(walletDetails);
       } else {
+        console.log('No wallets found or result failed:', result);
         setMyWallets([]);
       }
       
@@ -199,9 +212,15 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
   }, [selectedWallet]);
 
   useEffect(() => {
+    console.log('useMultiSigWallet useEffect triggered:', { connectedAddress, signer });
     if (connectedAddress && signer) {
-      loadUserWallets();
+      console.log('Loading user wallets...');
+      // Add a small delay to ensure wallet connection is fully established
+      setTimeout(() => {
+        loadUserWallets();
+      }, 1000);
     } else {
+      console.log('Clearing wallets - no connected address or signer');
       setMyWallets([]);
       setSelectedWallet(null);
       setTransactions([]);

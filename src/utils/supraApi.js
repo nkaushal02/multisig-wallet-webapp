@@ -362,12 +362,19 @@ class SupraMultiSigAPI {
       ]
     };
 
-    return await executeTransaction({
+    const result = await executeTransaction({
       walletSubmitFn,
       payload,
       onProgressUpdate,
       rpcClient: this.client
     });
+
+    // If execution was successful, add the transaction hash for SupraScan linking
+    if (result.success && result.transactionHash) {
+      result.supraScanUrl = this.getTransactionExplorerUrl(result.transactionHash);
+    }
+
+    return result;
   }
 
   // Transaction Status Checking
@@ -985,6 +992,51 @@ class SupraMultiSigAPI {
     }
   }
 
+  async getAllTransactionsPaginated(walletAddress, page = 0, pageSize = 10) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const result = await this.client.view({
+        function: `${moduleAddresses.MULTISIG_TRANSACTIONS}::get_all_transactions_paginated`,
+        type_arguments: [],
+        arguments: [
+          walletAddress,
+          page.toString(),
+          pageSize.toString()
+        ]
+      });
+      
+      let paginatedData = null;
+      
+      if (result && result.result && Array.isArray(result.result)) {
+        // Standard response format: { result: [pagination_object] }
+        paginatedData = result.result[0];
+      } else if (result && Array.isArray(result)) {
+        // Alternative format: [pagination_object]
+        paginatedData = result[0];
+      }
+      
+      // Parse the paginated response structure
+      if (paginatedData) {
+        return { 
+          success: true, 
+          data: {
+            transactions: paginatedData.transactions || [],
+            hasNextPage: paginatedData.has_next_page === true || paginatedData.has_next_page === "true",
+            page: parseInt(paginatedData.page || 0),
+            pageSize: parseInt(paginatedData.page_size || pageSize),
+            totalCount: parseInt(paginatedData.total_count || 0)
+          }
+        };
+      }
+      
+      return { success: true, data: { transactions: [], hasNextPage: false, page: 0, pageSize, totalCount: 0 } };
+    } catch (error) {
+      console.error('getAllTransactionsPaginated error:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
   async getConfirmations(walletAddress, txId) {
     this.ensureInitialized();
     try {
@@ -1194,7 +1246,21 @@ class SupraMultiSigAPI {
   // Get explorer URL for transaction
   getExplorerUrl(txHash) {
     const networkConfig = this.getCurrentNetworkInfo();
-    return `${networkConfig.explorerUrl}/tx/${txHash}`;
+    return `${networkConfig.explorerUrl}/${txHash}`;
+  }
+
+  // Get transaction explorer URL with proper network-based routing
+  getTransactionExplorerUrl(txHash) {
+    const networkConfig = this.getCurrentNetworkInfo();
+    // Format: https://testnet.suprascan.io/tx/0x... or https://mainnet.suprascan.io/tx/0x...
+    return `${networkConfig.explorerUrl}/${txHash}`;
+  }
+
+  // Get network-specific search URL for SupraScan
+  getSupraScanSearchUrl(query) {
+    const networkConfig = this.getCurrentNetworkInfo();
+    const baseUrl = networkConfig.explorerUrl.replace('/tx', '');
+    return `${baseUrl}/search?q=${encodeURIComponent(query)}`;
   }
 
   // Get explorer URL for address
@@ -1583,6 +1649,9 @@ export const getWalletBalance = (walletAddress, network = null) => supraApi.getW
 export const getWalletInfo = (walletAddress, network = null) => supraApi.getWalletInfo(walletAddress);
 export const getOwners = (walletAddress, network = null) => supraApi.getOwners(walletAddress);
 export const getThreshold = (walletAddress, network = null) => supraApi.getThreshold(walletAddress);
+export const getAllTransactionsPaginated = (walletAddress, page = 0, pageSize = 10) => supraApi.getAllTransactionsPaginated(walletAddress, page, pageSize);
 export const formatSupraBalance = (amount) => supraApi.formatSupraBalance(amount);
+export const getTransactionExplorerUrl = (txHash) => supraApi.getTransactionExplorerUrl(txHash);
+export const getSupraScanSearchUrl = (query) => supraApi.getSupraScanSearchUrl(query);
 
 export default supraApi;

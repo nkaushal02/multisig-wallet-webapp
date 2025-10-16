@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronUp, ArrowLeft, HelpCircle } from 'lucide-react';
+import { ChevronDown, ChevronUp, HelpCircle } from 'lucide-react';
 import { Card } from '../components/ui';
+import { Header } from '../components/layout/Header';
+import { PageFooter } from '../components/layout/PageFooter';
 
 const FAQItem = ({ question, answer, isOpen, onClick }) => (
   <Card className="cursor-pointer transition-all hover:border-[rgba(67,170,11,0.5)]">
@@ -20,49 +22,57 @@ const FAQItem = ({ question, answer, isOpen, onClick }) => (
   </Card>
 );
 
-export const FAQPage = ({ onBack }) => {
+export const FAQPage = () => {
   const [openFAQ, setOpenFAQ] = useState(null);
 
   const faqs = [
     {
-      question: "What is a MultiSig wallet?",
-      answer: "A MultiSig (multi-signature) wallet is a cryptocurrency wallet that requires multiple signatures to authorize transactions. Instead of relying on a single private key, it uses multiple keys held by different parties, providing enhanced security and shared control over funds."
+      question: "What is Ribbit Vault?",
+      answer: "Ribbit Vault is an enterprise-grade multi-signature wallet platform built on the Supra blockchain. It provides advanced security features including M-of-N signature requirements, smart spending limits, 24-hour timelocks, emergency pause controls, and democratic governance for teams and organizations managing crypto assets."
     },
     {
-      question: "How does the signature threshold work?",
-      answer: "The signature threshold determines how many signatures are required to execute a transaction. For example, in a 2-of-3 wallet, any 2 out of 3 owners must sign a transaction for it to be executed. You can customize this threshold when creating your wallet."
+      question: "How do multi-signature wallets work?",
+      answer: "Multi-signature wallets require multiple signatures from different owners to authorize transactions. For example, in a 2-of-3 setup, any 2 out of 3 owners must approve a transaction. This eliminates single points of failure and ensures no individual can unilaterally move funds, making it perfect for teams, DAOs, and corporate treasuries."
     },
     {
-      question: "What wallets are supported?",
-      answer: "We currently support Starkey Wallet (the official Supra wallet) and Ribbit Wallet. We're working on adding support for more popular wallets to give users more flexibility in their choice of wallet provider."
+      question: "What are smart spending limits?",
+      answer: "Smart spending limits are daily caps that automatically reset every 24 hours. Transactions under the limit can be executed immediately, while larger amounts require the full multi-signature process and optional timelock delays. This provides convenience for routine operations while maintaining security for significant transfers."
     },
     {
-      question: "How do scheduled payments work?",
-      answer: "Scheduled payments allow you to set up recurring transactions that execute automatically based on your chosen interval (daily, weekly, or monthly). You can also set price conditions that must be met for the payment to execute, giving you smart contract-like functionality."
+      question: "How do 24-hour timelocks work?",
+      answer: "For transactions above configurable thresholds, Ribbit Vault automatically enforces a 24-hour delay before execution. During this window, all wallet owners are notified and can cancel the transaction if needed. This cooling-off period prevents hasty decisions and provides time to detect unauthorized access attempts."
     },
     {
-      question: "Can I change wallet owners after creation?",
-      answer: "Yes, you can add or remove wallet owners through the governance system. This requires a proposal to be created and approved by the existing owners according to your wallet's signature threshold."
+      question: "What is the emergency pause feature?",
+      answer: "Any wallet owner can instantly freeze all transactions when suspicious activity is detected. This immediate response capability allows teams to react in seconds rather than hours to protect assets. The pause can only be lifted through the normal governance process, ensuring security while maintaining democratic control."
     },
     {
-      question: "What happens if I lose access to my wallet?",
-      answer: "Since MultiSig wallets require multiple signatures, losing access to one wallet doesn't mean losing your funds. As long as you can meet the signature threshold with the remaining accessible wallets, you can still control the MultiSig wallet and even remove the lost wallet through governance."
+      question: "Which wallets are supported?",
+      answer: "Ribbit Vault supports all major Supra-compatible wallets including Starkey Wallet (official Supra wallet), Petra, Martian, and other popular options. We're continuously expanding wallet support to provide maximum flexibility for our users across the Supra ecosystem."
     },
     {
-      question: "Are there transaction limits?",
-      answer: "Yes, each MultiSig wallet has configurable transaction limits that can be set during creation or modified through governance proposals. These limits help prevent large unauthorized transactions and add an extra layer of security."
+      question: "How does democratic governance work?",
+      answer: "All major wallet changes (adding/removing owners, changing thresholds, modifying limits) go through a proposal-based voting system. Owners can create proposals, discuss changes, and vote according to the wallet's governance rules. This ensures transparency and shared decision-making for critical wallet modifications."
+    },
+    {
+      question: "Can I recover access if I lose my wallet?",
+      answer: "Yes! The beauty of multi-signature wallets is redundancy. If you lose access to one wallet, you can still control the MultiSig vault with the remaining wallets (as long as you meet the signature threshold). Lost or compromised wallets can be removed and replaced through the governance system."
+    },
+    {
+      question: "What are the transaction fees?",
+      answer: "Ribbit Vault uses a transparent, volume-based fee structure: 0.5% for monthly volumes under $10K, scaling down to 0.2% for volumes over $100K. Wallet creation is free, and all blockchain fees are standard Supra network costs. No hidden fees, no subscription costs - you only pay when you transact."
+    },
+    {
+      question: "Is Ribbit Vault suitable for businesses?",
+      answer: "Absolutely! Ribbit Vault is specifically designed for enterprise use. Features like spending limits, timelocks, governance systems, audit trails, and emergency controls make it perfect for corporate treasuries, DAO management, investment funds, family offices, and any organization requiring secure, collaborative fund management."
     },
     {
       question: "How secure is the platform?",
-      answer: "Security is our top priority. We use industry-standard practices including encryption, secure key management, audit trails, and integration with hardware wallets. The MultiSig architecture itself provides enhanced security compared to single-signature wallets."
+      answer: "Ribbit Vault employs military-grade security: multi-signature architecture, hardware wallet integration, encrypted communication, immutable audit logs, and smart contract-based controls. Built on the high-performance Supra blockchain, it provides enterprise-level security with lightning-fast execution."
     },
     {
-      question: "What are the fees for using the platform?",
-      answer: "Our platform charges minimal fees for wallet creation and management. Transaction fees are determined by the Supra network. We're committed to keeping costs low while maintaining the highest security standards."
-    },
-    {
-      question: "Can I use this for business purposes?",
-      answer: "Absolutely! MultiSig wallets are perfect for businesses that need shared control over funds, require approval workflows, or want to implement corporate governance for cryptocurrency holdings. Many businesses use MultiSig wallets for treasury management."
+      question: "Can I set up recurring payments?",
+      answer: "Yes! Ribbit Vault supports automated recurring payments with configurable schedules and smart conditions. You can set up subscriptions, salary payments, or investment schedules with price-based triggers and automatic approval workflows, all secured by the multi-signature system."
     }
   ];
 
@@ -72,23 +82,17 @@ export const FAQPage = ({ onBack }) => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-green-900 to-slate-900">
+      <Header currentPage="faq" />
+
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
-          <button
-            onClick={onBack}
-            className="flex items-center space-x-2 text-gray-400 hover:text-white transition mb-6"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            <span>Back to Home</span>
-          </button>
-          
           <div className="text-center mb-12">
-            <HelpCircle className="w-16 h-16 text-[#43AA0B] mx-auto mb-6" />
-            <h1 className="text-4xl font-bold text-white mb-4">
+            <HelpCircle className="w-12 h-12 sm:w-16 sm:h-16 text-[#43AA0B] mx-auto mb-6" />
+            <h1 className="text-3xl sm:text-4xl font-bold text-white mb-4">
               Frequently Asked Questions
             </h1>
-            <p className="text-xl text-gray-400 max-w-2xl mx-auto">
-              Find answers to common questions about our MultiSig wallet platform.
+            <p className="text-lg sm:text-xl text-gray-400 max-w-2xl mx-auto">
+              Everything you need to know about Ribbit Vault's enterprise multi-signature platform.
             </p>
           </div>
         </div>
@@ -120,6 +124,8 @@ export const FAQPage = ({ onBack }) => {
           </div>
         </Card>
       </div>
+      
+      <PageFooter />
     </div>
   );
 };

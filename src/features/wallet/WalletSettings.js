@@ -546,28 +546,31 @@ export const WalletSettings = ({ wallet }) => {
     }
   };
 
-  const handleTransactionProgress = (update) => {
+  const handleTransactionProgress = (update, operationType = 'owner_management') => {
     if (update.status === 'pending' || update.status === 'submitting') {
       setTransactionProgress({
         isOpen: true,
         stage: 'submitting',
         txHash: update.data?.txHash || null,
         error: null,
-        statusInfo: update
+        statusInfo: update,
+        operationType
       });
     } else if (update.status === 'success') {
       setTransactionProgress(prev => ({
         ...prev,
         stage: 'success',
         txHash: update.data?.txHash || prev.txHash,
-        statusInfo: update
+        statusInfo: update,
+        operationType
       }));
     } else if (update.status === 'error') {
       setTransactionProgress(prev => ({
         ...prev,
         stage: 'error',
         error: update.message || update.error || 'Transaction failed',
-        statusInfo: update
+        statusInfo: update,
+        operationType
       }));
     }
   };
@@ -607,7 +610,7 @@ export const WalletSettings = ({ wallet }) => {
       const result = await supraApi.proposeUnpause(
         walletSubmit,
         wallet.address,
-        handleTransactionProgress
+        (update) => handleTransactionProgress(update, 'propose_unpause')
       );
 
       if (result.success) {
@@ -747,9 +750,7 @@ export const WalletSettings = ({ wallet }) => {
         txHash={transactionProgress.txHash}
         error={transactionProgress.error}
         statusInfo={transactionProgress.statusInfo}
-        title="Owner Management"
-        successMessage="Proposal Submitted Successfully!"
-        successDescription="Your proposal has been submitted and will require approval from other wallet owners."
+        operationType={transactionProgress.operationType || 'owner_management'}
       />
     </>
   );

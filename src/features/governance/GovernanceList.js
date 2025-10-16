@@ -357,8 +357,8 @@ export const GovernanceList = ({ wallet }) => {
   return (
     <>
       <Card>
-        <div className="flex justify-between items-center mb-6">
-          <h3 className="text-xl font-bold text-white">Governance Proposals</h3>
+        <div className="flex justify-between items-center mb-4 sm:mb-6">
+          <h3 className="text-lg sm:text-xl font-bold text-white">Governance Proposals</h3>
           {/* Removed New button as requested */}
         </div>
         
@@ -400,6 +400,7 @@ export const GovernanceList = ({ wallet }) => {
         error={transactionProgress.error}
         statusInfo={transactionProgress.statusInfo}
         explorerUrl={transactionProgress.explorerUrl}
+        operationType={transactionProgress.operationType || 'proposal'}
       />
     </>
   );

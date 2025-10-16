@@ -1,5 +1,4 @@
-import { DollarSign, Shield, TrendingUp, Users, Send, Calendar } from 'lucide-react';
-import { Card } from '../../components/ui';
+import { DollarSign, Shield, TrendingUp, Users } from 'lucide-react';
 import { usePollingBalanceWithUSD } from '../../hooks/usePolling';
 import { getCurrentNetwork } from '../../utils/supraConfig';
 
@@ -17,7 +16,7 @@ const StatCard = ({ icon: Icon, label, value, unit, color = 'primary' }) => {
   };
 
   return (
-    <div className="stat-card">
+    <div className="stat-card mobile-card-compact">
       <div className="stat-header">
         <Icon className={`stat-icon ${getIconColorClass()}`} />
         <span className="stat-label">{label}</span>
@@ -28,51 +27,7 @@ const StatCard = ({ icon: Icon, label, value, unit, color = 'primary' }) => {
   );
 };
 
-const ActionButton = ({ icon: Icon, label, onClick, variant = 'transaction' }) => {
-  const getButtonClass = () => {
-    switch (variant) {
-      case 'proposal': return 'action-btn action-btn-proposal';
-      case 'subscription': return 'action-btn action-btn-subscription';
-      default: return 'action-btn action-btn-transaction';
-    }
-  };
-
-  const handleClick = () => {
-    if (onClick && typeof onClick === 'function') {
-      onClick();
-    }
-  };
-
-  return (
-    <button onClick={handleClick} className={getButtonClass()}>
-      <Icon className="w-5 h-5" />
-      <span>{label}</span>
-    </button>
-  );
-};
-
-const ActivityItem = ({ type, description, amount, time }) => {
-  const getIcon = () => {
-    if (type === 'transaction') return <Send className="w-5 h-5 icon-primary" />;
-    if (type === 'proposal') return <Users className="w-5 h-5 icon-blue-400" />;
-    if (type === 'subscription') return <Calendar className="w-5 h-5 icon-primary" />;
-  };
-  
-  return (
-    <div className="activity-item">
-      <div className="activity-info">
-        {getIcon()}
-        <div>
-          <div className="activity-description">{description}</div>
-          <div className="activity-time">{time}</div>
-        </div>
-      </div>
-      <div className="activity-amount">{amount}</div>
-    </div>
-  );
-};
-
-export const WalletOverview = ({ wallet, onNewTransaction, onNewSubscription }) => {
+export const WalletOverview = ({ wallet }) => {
   const network = getCurrentNetwork().toLowerCase();
   
   // Use polling hook for real-time balance with USD conversion
@@ -95,8 +50,8 @@ export const WalletOverview = ({ wallet, onNewTransaction, onNewSubscription }) 
     : '$0.00';
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="space-y-3 sm:space-y-6">
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
         <StatCard 
           icon={DollarSign} 
           label="Balance" 
@@ -126,57 +81,6 @@ export const WalletOverview = ({ wallet, onNewTransaction, onNewSubscription }) 
           color="orange" 
         />
       </div>
-
-      <Card>
-        <h3 className="text-lg font-bold text-white mb-4">Quick Actions</h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <ActionButton 
-            icon={Send} 
-            label="New Transaction" 
-            onClick={onNewTransaction} 
-            variant="proposal" 
-          />
-          <ActionButton 
-            icon={Users} 
-            label="Create Proposal" 
-            onClick={() => {
-              console.log('Create Proposal clicked - feature coming soon');
-            }} 
-            variant="proposal" 
-          />
-          <ActionButton 
-            icon={Calendar} 
-            label="New Subscription" 
-            onClick={onNewSubscription}
-            variant="subscription" 
-            color="#43AA0B" 
-          />
-        </div>
-      </Card>
-
-      <Card>
-        <h3 className="text-lg font-bold text-white mb-4">Recent Activity</h3>
-        <div className="space-y-3">
-          <ActivityItem 
-            type="transaction" 
-            description="Payment to vendor" 
-            amount="500 SUPRA" 
-            time="2 hours ago" 
-          />
-          <ActivityItem 
-            type="proposal" 
-            description="Add new owner" 
-            amount="2/2 votes" 
-            time="1 day ago" 
-          />
-          <ActivityItem 
-            type="subscription" 
-            description="Cloud Provider payment" 
-            amount="2,000 SUPRA" 
-            time="3 days ago" 
-          />
-        </div>
-      </Card>
     </div>
   );
 };

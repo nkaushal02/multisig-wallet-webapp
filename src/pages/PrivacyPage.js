@@ -1,6 +1,8 @@
 import React from 'react';
-import { ArrowLeft, Shield } from 'lucide-react';
+import { Shield } from 'lucide-react';
 import { Card } from '../components/ui';
+import { Header } from '../components/layout/Header';
+import { PageFooter } from '../components/layout/PageFooter';
 
 const Section = ({ title, children }) => (
   <div className="mb-8">
@@ -11,26 +13,20 @@ const Section = ({ title, children }) => (
   </div>
 );
 
-export const PrivacyPage = ({ onBack }) => {
+export const PrivacyPage = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-green-900 to-slate-900">
+      <Header currentPage="privacy" />
+
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
-          <button
-            onClick={onBack}
-            className="flex items-center space-x-2 text-gray-400 hover:text-white transition mb-6"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            <span>Back to Home</span>
-          </button>
-          
           <div className="text-center mb-12">
-            <Shield className="w-16 h-16 text-[#43AA0B] mx-auto mb-6" />
-            <h1 className="text-4xl font-bold text-white mb-4">
+            <Shield className="w-12 h-12 sm:w-16 sm:h-16 text-[#43AA0B] mx-auto mb-6" />
+            <h1 className="text-3xl sm:text-4xl font-bold text-white mb-4">
               Privacy Policy
             </h1>
-            <p className="text-xl text-gray-400">
-              Last updated: October 5, 2025
+            <p className="text-lg sm:text-xl text-gray-400">
+              Last updated: October 16, 2025
             </p>
           </div>
         </div>
@@ -38,70 +34,91 @@ export const PrivacyPage = ({ onBack }) => {
         <Card className="prose prose-invert max-w-none">
           <Section title="1. Introduction">
             <p>
-              MultiSig Wallet ("we," "our," or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our multi-signature wallet service.
+              Ribbit Nova ("we," "our," or "us"), the company behind Ribbit Vault, is committed to protecting your privacy while providing enterprise-grade multi-signature wallet services. This Privacy Policy explains how we collect, use, and safeguard your information when using our platform.
             </p>
           </Section>
 
           <Section title="2. Information We Collect">
-            <h3 className="text-lg font-semibold text-white mt-6 mb-3">Personal Information</h3>
+            <h3 className="text-lg font-semibold text-white mt-6 mb-3">Blockchain Data</h3>
             <ul className="list-disc pl-6 space-y-2">
-              <li>Wallet addresses and public keys</li>
-              <li>Transaction history and metadata</li>
-              <li>Usage patterns and preferences</li>
-              <li>Device and browser information</li>
+              <li>Multi-signature wallet addresses and public keys</li>
+              <li>Transaction hashes, amounts, and timestamps</li>
+              <li>Smart contract interactions and governance votes</li>
+              <li>Spending limit configurations and timelock settings</li>
             </ul>
             
-            <h3 className="text-lg font-semibold text-white mt-6 mb-3">Non-Personal Information</h3>
+            <h3 className="text-lg font-semibold text-white mt-6 mb-3">Platform Usage Data</h3>
             <ul className="list-disc pl-6 space-y-2">
-              <li>Anonymized analytics data</li>
-              <li>Performance metrics</li>
-              <li>Error logs and debugging information</li>
+              <li>Feature usage patterns and preferences</li>
+              <li>Emergency pause activations and governance activities</li>
+              <li>Device and browser information for security purposes</li>
+              <li>IP addresses and access logs for fraud prevention</li>
+            </ul>
+
+            <h3 className="text-lg font-semibold text-white mt-6 mb-3">Analytics and Performance</h3>
+            <ul className="list-disc pl-6 space-y-2">
+              <li>Anonymized usage statistics</li>
+              <li>Performance metrics and error logs</li>
+              <li>Feature adoption and user journey analytics</li>
             </ul>
           </Section>
 
           <Section title="3. How We Use Your Information">
             <p>
-              We use the information we collect to:
+              Ribbit Vault uses collected information to:
             </p>
             <ul className="list-disc pl-6 space-y-2">
-              <li>Provide and maintain our wallet services</li>
-              <li>Process and execute transactions</li>
-              <li>Improve user experience and platform functionality</li>
-              <li>Detect and prevent fraudulent or unauthorized activities</li>
-              <li>Comply with legal obligations and regulatory requirements</li>
-              <li>Communicate important updates and security notices</li>
+              <li>Operate multi-signature wallets and execute transactions securely</li>
+              <li>Enforce spending limits, timelocks, and emergency controls</li>
+              <li>Maintain governance systems and proposal voting</li>
+              <li>Generate audit trails and compliance reports</li>
+              <li>Detect suspicious activities and prevent unauthorized access</li>
+              <li>Improve platform security and user experience</li>
+              <li>Provide customer support and technical assistance</li>
+              <li>Comply with regulatory requirements and legal obligations</li>
             </ul>
           </Section>
 
-          <Section title="4. Information Sharing and Disclosure">
+          <Section title="4. Information Sharing and Third Parties">
             <p>
-              We do not sell, trade, or otherwise transfer your personal information to third parties except in the following circumstances:
+              Ribbit Nova does not sell or rent your personal information. We may share information only in these limited circumstances:
             </p>
             <ul className="list-disc pl-6 space-y-2">
-              <li>With your explicit consent</li>
-              <li>To comply with legal obligations or court orders</li>
-              <li>To protect our rights, property, or safety</li>
-              <li>With service providers who assist in our operations (under strict confidentiality agreements)</li>
-              <li>In connection with a merger, acquisition, or sale of assets</li>
+              <li>With your explicit consent or as directed by you</li>
+              <li>To comply with legal obligations, court orders, or regulatory requests</li>
+              <li>To protect the safety and security of users or the platform</li>
+              <li>With auditors and security firms under strict confidentiality agreements</li>
+              <li>In case of corporate restructuring, merger, or acquisition (with user notification)</li>
+              <li>With Supra blockchain infrastructure providers for technical operations</li>
             </ul>
           </Section>
 
-          <Section title="5. Blockchain Transparency">
+          <Section title="5. Blockchain Transparency and Immutability">
             <p>
-              Please note that blockchain transactions are publicly visible on the Supra network. While wallet addresses are pseudonymous, transaction details including amounts, timestamps, and counterparties may be publicly accessible.
-            </p>
-          </Section>
-
-          <Section title="6. Data Security">
-            <p>
-              We implement industry-standard security measures to protect your information:
+              Important: All transactions on Ribbit Vault are recorded on the Supra blockchain, which is public and immutable. This means:
             </p>
             <ul className="list-disc pl-6 space-y-2">
-              <li>End-to-end encryption for sensitive data</li>
-              <li>Secure socket layer (SSL) technology</li>
-              <li>Regular security audits and penetration testing</li>
-              <li>Multi-factor authentication options</li>
-              <li>Hardware security module (HSM) integration</li>
+              <li>Transaction amounts, timestamps, and wallet addresses are publicly visible</li>
+              <li>Multi-signature approvals and governance votes are permanently recorded</li>
+              <li>Emergency pause activations and spending limit changes are traceable</li>
+              <li>While addresses are pseudonymous, patterns may be analyzable</li>
+              <li>Blockchain data cannot be deleted or modified once confirmed</li>
+            </ul>
+          </Section>
+
+          <Section title="6. Enterprise-Grade Security Measures">
+            <p>
+              Ribbit Vault implements military-grade security to protect your information:
+            </p>
+            <ul className="list-disc pl-6 space-y-2">
+              <li>AES-256 encryption for all sensitive data transmission and storage</li>
+              <li>TLS 1.3 for secure communication channels</li>
+              <li>Hardware Security Module (HSM) integration for key management</li>
+              <li>Regular third-party security audits and penetration testing</li>
+              <li>Multi-factor authentication with hardware wallet support</li>
+              <li>Zero-knowledge architecture where possible</li>
+              <li>Automated threat detection and response systems</li>
+              <li>Secure backup and disaster recovery procedures</li>
             </ul>
           </Section>
 
@@ -148,18 +165,24 @@ export const PrivacyPage = ({ onBack }) => {
             </p>
           </Section>
 
-          <Section title="13. Contact Us">
+          <Section title="13. Contact Information">
             <p>
-              If you have any questions about this Privacy Policy, please contact us at:
+              For privacy-related questions or concerns about Ribbit Vault:
             </p>
             <ul className="list-none space-y-2">
-              <li>Email: privacy@multisigwallet.com</li>
-              <li>Address: [Company Address]</li>
-              <li>Phone: [Contact Number]</li>
+              <li>Privacy Officer: privacy@ribbitvault.com</li>
+              <li>Security Issues: security@ribbitvault.com</li>
+              <li>General Support: support@ribbitvault.com</li>
+              <li>Data Protection Officer: dpo@ribbitnova.com</li>
             </ul>
+            <p className="mt-4">
+              For urgent security matters, please use our emergency contact procedures outlined in your wallet documentation.
+            </p>
           </Section>
         </Card>
       </div>
+      
+      <PageFooter />
     </div>
   );
 };

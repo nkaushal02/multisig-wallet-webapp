@@ -1,38 +1,102 @@
 import React, { useState } from 'react';
-import { Shield, Copy, LogOut, Menu, X, Plus, FileText, HelpCircle, Lock, User } from 'lucide-react';
+import { Shield, Copy, LogOut, Menu, X, FileText, HelpCircle, Lock, User } from 'lucide-react';
 import { Button } from '../ui';
 import { NetworkSelector } from '../ui/NetworkSelector';
 import { WalletIcon } from '../ui/WalletIcon';
 import { formatAddress, copyToClipboard } from '../../utils/helpers';
+import { useWalletConnection } from '../../hooks/useWalletConnection';
+import { useNotification } from '../ui/NotificationProvider';
 
 export const Header = ({ 
-  walletConnected, 
-  selectedWalletType, 
-  connectedAddress, 
-  onConnectWallet, 
-  onDisconnectWallet,
   onNavigate,
   onNetworkChange,
-  onCreateWallet,
-  onNewTransaction,
-  onNewSubscription,
+  onConnectWallet,
+  onDisconnectWallet,
   onSuccess,
-  onError 
+  onError,
+  currentPage = null
 }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  
+  // Use wallet connection hooks directly
+  const {
+    walletConnected,
+    connectedAddress,
+    selectedWalletType,
+    connectWallet,
+    disconnectWallet,
+  } = useWalletConnection();
+  
+  const { success, error } = useNotification();
 
   const handleCopyAddress = async () => {
     const result = await copyToClipboard(connectedAddress);
     if (result.success) {
-      onSuccess && onSuccess('Address copied to clipboard!', {
+      const successFn = onSuccess || success;
+      successFn('Address copied to clipboard!', {
         title: 'Copied Successfully',
         message: 'Wallet address has been copied to your clipboard'
       });
     } else {
-      onError && onError('Failed to copy address', {
+      const errorFn = onError || error;
+      errorFn('Failed to copy address', {
         title: 'Copy Failed',
         message: 'Unable to copy address to clipboard. Please try again.'
       });
+    }
+  };
+
+  const handleConnectWallet = () => {
+    if (onConnectWallet) {
+      onConnectWallet();
+    } else {
+      connectWallet();
+    }
+  };
+
+  const handleDisconnectWallet = () => {
+    if (onDisconnectWallet) {
+      onDisconnectWallet();
+    } else {
+      disconnectWallet();
+      const successFn = onSuccess || success;
+      successFn('Wallet disconnected successfully!', {
+        title: 'Disconnected',
+        message: 'Your wallet has been disconnected'
+      });
+    }
+  };
+
+  const handleNetworkChange = async (networkKey) => {
+    if (onNetworkChange) {
+      onNetworkChange(networkKey);
+    } else {
+      try {
+        // Import supraApi dynamically to avoid issues
+        const { supraApi } = await import('../../utils/supraApi');
+        
+        // Switch the API to the new network
+        await supraApi.switchNetwork(networkKey);
+        
+        // Show success notification and refresh page
+        const successFn = onSuccess || success;
+        successFn('Network switched! Refreshing page...', {
+          title: 'Network Changed',
+          message: `Switching to ${networkKey === 'TESTNET' ? 'Supra Testnet' : 'Supra Mainnet'}`
+        });
+        
+        // Refresh the page to apply network changes
+        setTimeout(() => {
+          window.location.reload();
+        }, 1500);
+      } catch (err) {
+        console.error('Network switch error:', err);
+        const errorFn = onError || error;
+        errorFn('Failed to switch network', {
+          title: 'Network Switch Failed',
+          message: 'Please try again or refresh the page'
+        });
+      }
     }
   };
 
@@ -41,24 +105,22 @@ export const Header = ({
   };
 
   const handleNavigation = (page) => {
-    onNavigate && onNavigate(page);
+    if (onNavigate) {
+      onNavigate(page);
+    } else {
+      // Direct navigation for standalone pages
+      if (page === 'home') {
+        window.location.href = '/';
+      } else {
+        window.location.href = `/${page}`;
+      }
+    }
     closeMobileMenu();
   };
 
-  const handleAction = (action) => {
-    if (action === 'createWallet' && onCreateWallet) onCreateWallet();
-    if (action === 'newTransaction' && onNewTransaction) onNewTransaction();
-    if (action === 'newSubscription' && onNewSubscription) onNewSubscription();
-    closeMobileMenu();
-  };
+
 
   const menuItems = [
-    { 
-      category: 'Wallet Actions',
-      items: walletConnected ? [
-        { icon: Plus, label: 'New Subscription', action: () => handleAction('newSubscription') },
-      ] : []
-    },
     {
       category: 'Information',
       items: [
@@ -72,20 +134,23 @@ export const Header = ({
 
   return (
     <header className="bg-black/30 backdrop-blur-lg border-b border-white/10 relative">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
+      <div className="w-full max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 overflow-x-hidden">
+        <div className="flex justify-between items-center h-14 sm:h-16">
           {/* Logo and Brand */}
-          <div className="flex items-center space-x-3">
-            <Shield className="w-8 h-8" style={{ color: '#43AA0B' }} />
+          <div className="flex items-center space-x-2 sm:space-x-3">
             <button 
               onClick={() => handleNavigation('home')} 
               className="text-xl font-bold text-white hover:text-gray-200 transition hidden sm:block"
             >
-              MultiSig Wallet
+              <img
+                src="/RibbotVault-Logo.png"
+                alt="RibbotVault Logo"
+                className="h-8 w-auto inline-block align-middle mr-2"
+              />
             </button>
             <button 
               onClick={() => handleNavigation('home')} 
-              className="text-lg font-bold text-white hover:text-gray-200 transition sm:hidden"
+              className="text-base font-bold text-white hover:text-gray-200 transition sm:hidden"
             >
               MultiSig
             </button>
@@ -94,7 +159,7 @@ export const Header = ({
           {/* Desktop Navigation */}
           <div className="hidden lg:flex items-center space-x-4">
             {/* Network Selector */}
-            <NetworkSelector onNetworkChange={onNetworkChange} />
+            <NetworkSelector onNetworkChange={handleNetworkChange} />
             
             {walletConnected ? (
               <>
@@ -110,7 +175,7 @@ export const Header = ({
                   </span>
                   <button 
                     onClick={handleCopyAddress} 
-                    className="hover:text-white" 
+                    className="hover:text-white hidden xs:inline-flex" 
                     style={{ color: '#8FD460' }}
                   >
                     <Copy className="w-3 h-3" />
@@ -118,7 +183,7 @@ export const Header = ({
                 </div>
                 
                 <Button
-                  onClick={onDisconnectWallet}
+                  onClick={handleDisconnectWallet}
                   variant="danger"
                   size="sm"
                   className="flex items-center space-x-2"
@@ -129,7 +194,7 @@ export const Header = ({
               </>
             ) : (
               <Button
-                onClick={onConnectWallet}
+                onClick={handleConnectWallet}
                 className="flex items-center space-x-2"
               >
                 <Shield className="w-5 h-5" />
@@ -139,26 +204,27 @@ export const Header = ({
           </div>
 
           {/* Mobile Navigation */}
-          <div className="lg:hidden flex items-center space-x-3">
+          <div className="lg:hidden flex items-center space-x-1 sm:space-x-3">
             {/* Network Selector - Mobile */}
             <div className="hidden sm:block">
-              <NetworkSelector onNetworkChange={onNetworkChange} />
+              <NetworkSelector onNetworkChange={handleNetworkChange} />
             </div>
             
             {/* Connected Wallet - Mobile Compact */}
             {walletConnected && (
-              <div className="flex items-center space-x-2">
-                <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-                <WalletIcon type={selectedWalletType} className="w-4 h-4 hidden sm:inline-flex" />
+              <div className="flex items-center space-x-1 sm:space-x-2 px-2 py-1 rounded-md" style={{ backgroundColor: 'rgba(67, 170, 11, 0.15)' }}>
+                <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-green-400 rounded-full animate-pulse"></div>
+                <WalletIcon type={selectedWalletType} className="w-3 h-3 sm:w-4 sm:h-4 hidden sm:inline-flex" />
+                <span className="text-xs text-green-400 sm:hidden">●</span>
               </div>
             )}
             
             {/* Hamburger Menu Button */}
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="p-2 rounded-lg text-white hover:bg-white/10 transition"
+              className="p-1.5 sm:p-2 rounded-lg text-white hover:bg-white/10 transition"
             >
-              {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {isMobileMenuOpen ? <X className="w-5 h-5 sm:w-6 sm:h-6" /> : <Menu className="w-5 h-5 sm:w-6 sm:h-6" />}
             </button>
           </div>
         </div>
@@ -174,13 +240,13 @@ export const Header = ({
           />
           
           {/* Mobile Menu */}
-          <div className="fixed top-16 right-2 w-80 max-w-[calc(100vw-1rem)] max-h-[calc(100vh-5rem)] bg-slate-900/95 backdrop-blur-lg border border-slate-700 rounded-lg shadow-xl z-50 lg:hidden overflow-y-auto">
-            <div className="p-4 space-y-6">
+          <div className="fixed top-14 sm:top-16 right-2 w-80 max-w-[calc(100vw-1rem)] max-h-[calc(100vh-4rem)] sm:max-h-[calc(100vh-5rem)] bg-slate-900/95 backdrop-blur-lg border border-slate-700 rounded-lg shadow-xl z-50 lg:hidden overflow-y-auto">
+            <div className="p-3 sm:p-4 space-y-4 sm:space-y-6">
               
               {/* Network Selector - Mobile Menu */}
               <div className="sm:hidden">
                 <h3 className="text-sm font-medium text-gray-300 mb-2">Network</h3>
-                <NetworkSelector onNetworkChange={onNetworkChange} />
+                <NetworkSelector onNetworkChange={handleNetworkChange} />
               </div>
               
               {/* Wallet Connection Status */}
@@ -204,7 +270,7 @@ export const Header = ({
                     </div>
                     <button 
                       onClick={handleCopyAddress} 
-                      className="p-2 rounded-lg hover:bg-white/10 transition" 
+                      className="p-2 rounded-lg hover:bg-white/10 transition sm:inline-flex hidden" 
                       style={{ color: '#8FD460' }}
                     >
                       <Copy className="w-4 h-4" />
@@ -213,7 +279,7 @@ export const Header = ({
                   
                   <Button
                     onClick={() => {
-                      onDisconnectWallet();
+                      handleDisconnectWallet();
                       closeMobileMenu();
                     }}
                     variant="danger"
@@ -228,7 +294,7 @@ export const Header = ({
                   <h3 className="text-sm font-medium text-gray-300">Wallet</h3>
                   <Button
                     onClick={() => {
-                      onConnectWallet();
+                      handleConnectWallet();
                       closeMobileMenu();
                     }}
                     className="w-full flex items-center justify-center space-x-2"

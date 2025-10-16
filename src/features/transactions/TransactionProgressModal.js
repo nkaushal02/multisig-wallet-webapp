@@ -2,6 +2,123 @@ import React from 'react';
 import { Modal, Button } from '../../components/ui';
 import { CheckCircle, Clock, ExternalLink, Loader2 } from 'lucide-react';
 
+const OPERATION_CONFIG = {
+  transaction: {
+    submitting: {
+      title: "Submitting Transaction",
+      description: "Please confirm the transaction in your wallet..."
+    },
+    confirming: {
+      title: "Confirming Submission",
+      description: "Verifying transaction submission on blockchain..."
+    },
+    success: {
+      title: "Transaction Submitted Successfully!",
+      description: "Your transaction has been submitted to the MultiSig wallet and is now awaiting signatures from other owners. Check the blockchain explorer to track the confirmation progress.",
+      nextSteps: "Other wallet owners need to sign this transaction. Once enough signatures are collected, the transaction will be executed automatically."
+    },
+    error: {
+      title: "Submission Failed",
+      description: "There was an error submitting your transaction to the MultiSig wallet."
+    }
+  },
+  proposal: {
+    submitting: {
+      title: "Creating Proposal",
+      description: "Please confirm the proposal creation in your wallet..."
+    },
+    confirming: {
+      title: "Confirming Proposal",
+      description: "Verifying proposal submission on blockchain..."
+    },
+    success: {
+      title: "Proposal Created Successfully!",
+      description: "Your governance proposal has been submitted to the MultiSig wallet and is now ready for voting by other owners.",
+      nextSteps: "Other wallet owners can now vote on this proposal. Once enough approvals are collected, the proposal will be executed automatically."
+    },
+    error: {
+      title: "Proposal Creation Failed",
+      description: "There was an error creating your governance proposal."
+    }
+  },
+  emergency_pause: {
+    submitting: {
+      title: "Emergency Pause",
+      description: "Please confirm the emergency pause in your wallet..."
+    },
+    confirming: {
+      title: "Processing Emergency Pause",
+      description: "Executing emergency pause on blockchain..."
+    },
+    success: {
+      title: "Wallet Emergency Paused!",
+      description: "The wallet has been successfully paused. All transactions and operations are now blocked until the wallet is unpaused through governance.",
+      nextSteps: "To unpause the wallet, create an unpause proposal through governance that other owners must approve."
+    },
+    error: {
+      title: "Emergency Pause Failed",
+      description: "There was an error pausing the wallet."
+    }
+  },
+  propose_unpause: {
+    submitting: {
+      title: "Creating Unpause Proposal",
+      description: "Please confirm the unpause proposal in your wallet..."
+    },
+    confirming: {
+      title: "Submitting Unpause Proposal",
+      description: "Creating governance proposal to unpause wallet..."
+    },
+    success: {
+      title: "Unpause Proposal Created!",
+      description: "Your unpause proposal has been submitted and is now ready for voting by other wallet owners.",
+      nextSteps: "Other wallet owners must vote to approve this unpause proposal. Once approved, the wallet will be restored to normal operation."
+    },
+    error: {
+      title: "Unpause Proposal Failed",
+      description: "There was an error creating the unpause proposal."
+    }
+  },
+  owner_management: {
+    submitting: {
+      title: "Managing Owners",
+      description: "Please confirm the owner management proposal in your wallet..."
+    },
+    confirming: {
+      title: "Creating Owner Proposal",
+      description: "Submitting owner management proposal to blockchain..."
+    },
+    success: {
+      title: "Owner Management Proposal Created!",
+      description: "Your owner management proposal has been submitted and requires approval from other wallet owners.",
+      nextSteps: "Other wallet owners need to vote on this proposal. Once approved, the ownership changes will take effect."
+    },
+    error: {
+      title: "Owner Proposal Failed",
+      description: "There was an error creating the owner management proposal."
+    }
+  },
+  subscription: {
+    submitting: {
+      title: "Creating Subscription",
+      description: "Please confirm the subscription setup in your wallet..."
+    },
+    confirming: {
+      title: "Setting Up Subscription",
+      description: "Creating recurring payment subscription on blockchain..."
+    },
+    success: {
+      title: "Subscription Created Successfully!",
+      description: "Your recurring payment subscription has been set up and will execute automatically according to the schedule.",
+      nextSteps: "The subscription will run automatically. You can manage or cancel it from the Subscriptions section."
+    },
+    error: {
+      title: "Subscription Setup Failed",
+      description: "There was an error setting up the subscription."
+    }
+  }
+};
+
 export const TransactionProgressModal = ({ 
   isOpen, 
   onClose, 
@@ -9,16 +126,27 @@ export const TransactionProgressModal = ({
   txHash, 
   error,
   explorerUrl,
-  statusInfo // { attempt, maxAttempts, status }
+  statusInfo, // { attempt, maxAttempts, status }
+  operationType = 'transaction', // 'transaction', 'proposal', 'emergency_pause', 'propose_unpause', 'owner_management', 'subscription'
+  title, // Custom title override
+  successMessage, // Custom success message override
+  successDescription // Custom success description override
 }) => {
+  const getContent = (stage) => {
+    const config = OPERATION_CONFIG[operationType] || OPERATION_CONFIG.transaction;
+    return config[stage] || OPERATION_CONFIG.transaction[stage];
+  };
+
   const renderContent = () => {
+    const content = getContent(stage);
+    
     switch (stage) {
       case 'submitting':
         return (
           <div className="text-center py-8">
             <Loader2 className="w-16 h-16 text-[#43AA0B] mx-auto mb-4 animate-spin" />
-            <h3 className="text-xl font-bold text-white mb-2">Submitting Transaction</h3>
-            <p className="text-gray-400 mb-4">Please confirm the transaction in your wallet...</p>
+            <h3 className="text-xl font-bold text-white mb-2">{title || content.title}</h3>
+            <p className="text-gray-400 mb-4">{content.description}</p>
           </div>
         );
 
@@ -26,8 +154,8 @@ export const TransactionProgressModal = ({
         return (
           <div className="text-center py-8">
             <Clock className="w-16 h-16 text-yellow-500 mx-auto mb-4" />
-            <h3 className="text-xl font-bold text-white mb-2">Confirming Submission</h3>
-            <p className="text-gray-400 mb-4">Verifying transaction submission on blockchain...</p>
+            <h3 className="text-xl font-bold text-white mb-2">{content.title}</h3>
+            <p className="text-gray-400 mb-4">{content.description}</p>
             
             {statusInfo && (
               <div className="mb-4">
@@ -59,10 +187,11 @@ export const TransactionProgressModal = ({
         return (
           <div className="text-center py-8">
             <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-4" />
-            <h3 className="text-xl font-bold text-white mb-2">Transaction Submitted Successfully!</h3>
+            <h3 className="text-xl font-bold text-white mb-2">
+              {successMessage || title || content.title}
+            </h3>
             <p className="text-gray-400 mb-4">
-              Your transaction has been submitted to the MultiSig wallet and is now awaiting signatures from other owners. 
-              Check the blockchain explorer to track the confirmation progress.
+              {successDescription || content.description}
             </p>
             
             {txHash && (
@@ -83,10 +212,11 @@ export const TransactionProgressModal = ({
               </div>
             )}
             
-            <div className="text-sm text-gray-500 mb-4 p-3 bg-slate-700/30 rounded-lg">
-              💡 <strong>Next Steps:</strong> Other wallet owners need to sign this transaction. 
-              Once enough signatures are collected, the transaction will be executed automatically.
-            </div>
+            {content.nextSteps && (
+              <div className="text-sm text-gray-500 mb-4 p-3 bg-slate-700/30 rounded-lg">
+                💡 <strong>Next Steps:</strong> {content.nextSteps}
+              </div>
+            )}
 
             <Button onClick={onClose} className="w-full">
               Continue to Wallet
@@ -100,8 +230,8 @@ export const TransactionProgressModal = ({
             <div className="w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
               <span className="text-red-500 text-2xl">✕</span>
             </div>
-            <h3 className="text-xl font-bold text-white mb-2">Submission Failed</h3>
-            <p className="text-gray-400 mb-4">There was an error submitting your transaction to the MultiSig wallet.</p>
+            <h3 className="text-xl font-bold text-white mb-2">{content.title}</h3>
+            <p className="text-gray-400 mb-4">{content.description}</p>
             
             {error && (
               <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4 mb-4">
