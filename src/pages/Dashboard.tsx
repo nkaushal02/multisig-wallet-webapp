@@ -1,0 +1,28 @@
+import React, { useEffect } from 'react';
+import { Header } from '../components/layout/Header';
+import { Footer } from '../components/layout/Footer';
+
+export const Dashboard = () => {
+  useEffect(() => {
+    const interval = setInterval(() => {
+      // Trigger wallet data refresh here (replace with actual refresh function if needed)
+      if ((window as any).refreshSelectedWallet) {
+        (window as any).refreshSelectedWallet();
+      }
+    }, 30000); // 30 seconds
+    return () => clearInterval(interval);
+  }, []);
+  return (
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-900 via-green-900 to-slate-900">
+      <Header currentPage="dashboard" />
+      <main className="flex-1 max-w-4xl mx-auto px-4 py-8">
+        <h1 className="text-3xl font-bold text-white mb-6">Dashboard</h1>
+        <p className="text-gray-300 text-lg">Welcome! Your wallet is connected. Here you can manage your MultiSig Vault, view balances, transactions, and governance proposals.</p>
+        {/* Add dashboard widgets/components here */}
+      </main>
+      <Footer />
+    </div>
+  );
+};
+
+export default Dashboard;
