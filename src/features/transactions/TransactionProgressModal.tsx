@@ -286,16 +286,19 @@ export const TransactionProgressModal: React.FC<TransactionProgressModalProps> =
                 <p className="text-sm text-gray-400 mb-2">Transaction Hash:</p>
                 <p className="text-sm font-mono text-[#43AA0B] break-all mb-3">{txHash}</p>
                 
-                {explorerUrl && txHash && (
-                  <Button 
-                    onClick={() => window.open(`${explorerUrl}/${txHash}`, '_blank')}
-                    variant="secondary"
-                    className="flex items-center justify-center gap-2 w-full mb-3"
-                  >
-                    <ExternalLink className="w-4 h-4" />
-                    Track Status on Supra Explorer
-                  </Button>
-                )}
+                {explorerUrl && txHash && (() => {
+                  const targetUrl = explorerUrl.includes(txHash) ? explorerUrl : `${explorerUrl}/${txHash}`;
+                  return (
+                    <Button 
+                      onClick={() => window.open(targetUrl, '_blank')}
+                      variant="secondary"
+                      className="flex items-center justify-center gap-2 w-full mb-3"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                      Track Status on Supra Explorer
+                    </Button>
+                  );
+                })()}
               </div>
             )}
             
@@ -331,15 +334,19 @@ export const TransactionProgressModal: React.FC<TransactionProgressModalProps> =
               <div className="bg-slate-700/50 rounded-lg p-4 mb-6">
                 <p className="text-sm text-gray-400 mb-2">Transaction Hash:</p>
                 <p className="text-sm font-mono text-[#43AA0B] break-all mb-3">{txHash}</p>
-                
-                <Button 
-                  onClick={() => window.open(`${explorerUrl}/${txHash}`, '_blank')}
-                  variant="secondary"
-                  className="flex items-center justify-center gap-2 w-full"
-                >
-                  <ExternalLink className="w-4 h-4" />
-                  Check Status on Supra Explorer
-                </Button>
+                {(() => {
+                  const targetUrl = explorerUrl.includes(txHash) ? explorerUrl : `${explorerUrl}/${txHash}`;
+                  return (
+                    <Button 
+                      onClick={() => window.open(targetUrl, '_blank')}
+                      variant="secondary"
+                      className="flex items-center justify-center gap-2 w-full"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                      Check Status on Supra Explorer
+                    </Button>
+                  );
+                })()}
               </div>
             )}
 

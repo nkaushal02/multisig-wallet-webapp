@@ -93,6 +93,7 @@ export const SubscriptionDetailsModal = ({ subscription, isOpen, onClose }) => {
           <div>
             <h2 className="text-xl font-semibold text-white">Subscription Details</h2>
             <p className="text-slate-400 mt-1">ID: {subscription.subscription_id}</p>
+            <p className="text-slate-400 mt-1">Created: {formatTimestamp(subscription.created_at)}</p>
           </div>
           <div className="flex items-center gap-3">
             <span className={`px-3 py-1 rounded-full text-sm font-medium ${statusInfo.bg} ${statusInfo.color}`}>

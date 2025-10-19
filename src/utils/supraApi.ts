@@ -1569,14 +1569,14 @@ class SupraMultiSigAPI {
     }
   }
 
-  async getAllSubscriptions(walletAddress) {
+  async getAllSubscriptions(walletAddress, offset = 0, limit = 50) {
     this.ensureInitialized();
     try {
       const moduleAddresses = this.getModuleAddresses();
       const result = await this.client.view({
         function: `${moduleAddresses.RECURRING_TRANSACTIONS}::get_all_subscriptions`,
         type_arguments: [],
-        arguments: [walletAddress]
+        arguments: [walletAddress, `${offset}`, `${limit}`]
       });
       
       // Handle the response structure similar to proposals and transactions

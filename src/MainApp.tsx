@@ -87,7 +87,7 @@ export const MainApp: React.FC = () => {
     
     try {
       await supraApi.initialize();
-      const result = await supraApi.findMyWallets(connectedAddress);
+  await supraApi.findMyWallets(connectedAddress);
   // Removed debug log
     } catch (error) {
   // Removed debug log

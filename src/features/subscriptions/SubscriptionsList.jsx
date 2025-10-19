@@ -8,7 +8,7 @@ import { TransactionProgressModal } from '../transactions/TransactionProgressMod
 import { SubscriptionModal } from './SubscriptionModal';
 import { SubscriptionDetailsModal } from './SubscriptionDetailsModal';
 
-const SubscriptionItem = ({ 
+  const SubscriptionItem = ({ 
   subscription_id,
   recipient,
   amount,
@@ -23,6 +23,7 @@ const SubscriptionItem = ({
   wallet,
   connectedAddress,
   approved_by,
+  executed,
   threshold,
   onPause,
   onResume,
@@ -34,9 +35,10 @@ const SubscriptionItem = ({
   // Status mapping
   const getStatusInfo = (status) => {
     switch (parseInt(status)) {
-      case 0: return { label: 'Active', color: 'bg-green-500/20 text-green-400' };
-      case 1: return { label: 'Paused', color: 'bg-yellow-500/20 text-yellow-400' };
-      case 2: return { label: 'Cancelled', color: 'bg-red-500/20 text-red-400' };
+      case 0: return { label: 'Pending', color: 'bg-purple-500/20 text-purple-400' };
+      case 1: return { label: 'Active', color: 'bg-green-500/20 text-green-400' };
+      case 2: return { label: 'Paused', color: 'bg-yellow-500/20 text-yellow-400' };
+      case 3: return { label: 'Cancelled', color: 'bg-red-500/20 text-red-400' };
       default: return { label: 'Unknown', color: 'bg-gray-500/20 text-gray-400' };
     }
   };
@@ -95,14 +97,19 @@ const SubscriptionItem = ({
   const statusInfo = getStatusInfo(status);
   const priceConditionInfo = getPriceConditionInfo(price_condition);
   const formattedAmount = supraApi.formatSupraAmount(parseInt(amount || 0));
-  const isActive = parseInt(status) === 0;
-  const isPaused = parseInt(status) === 1;
-  const isCancelled = parseInt(status) === 2;
+  const isPending = parseInt(status) === 0;
+  const isActive = parseInt(status) === 1;
+  const isPaused = parseInt(status) === 2;
+  const isCancelled = parseInt(status) === 3;
   // Check if connectedAddress already approved this subscription
   const isApprovedByUser = connectedAddress && Array.isArray(approved_by) && approved_by.some(a => a && a.toLowerCase() === connectedAddress.toLowerCase());
 
   // Approval counts
   const approvalsCount = Array.isArray(approved_by) ? approved_by.length : 0;
+
+  // Whether this subscription's payment has been executed for the current cycle
+  const isExecuted = !!executed;
+
 
   return (
     <div className="p-4 bg-slate-700/30 rounded-lg border border-slate-600">
@@ -167,8 +174,8 @@ const SubscriptionItem = ({
         </Button>
         
         <div className="flex gap-2">
-          {/* Approve button: show if not yet approved by current owner and subscription is active */}
-          {isActive && onApprove && !isApprovedByUser && (
+          {/* Pending (0): show Approve -> Waiting -> Execute based on approvals */}
+          {isPending && onApprove && !isApprovedByUser && (
             <Button
               onClick={() => onApprove(subscription_id)}
               className="flex items-center px-3 py-1 text-sm bg-cyan-600 hover:bg-cyan-700"
@@ -176,42 +183,68 @@ const SubscriptionItem = ({
               <Play className="w-4 h-4 mr-1" /> Approve
             </Button>
           )}
-          {/* Execute Payment button: show if payment is due OR approvals meet/exceed threshold, and not at max payments */}
-          {isActive && !isAtMaxPayments() && (isPaymentDue() || (typeof threshold !== 'undefined' && approvalsCount >= parseInt(threshold || 0))) && onExecutePayment && (
-            <Button
-              onClick={() => onExecutePayment(subscription_id)}
-              className="flex items-center px-3 py-1 text-sm bg-green-600 hover:bg-green-700"
-            >
-              <Play className="w-4 h-4 mr-1" /> Execute Payment
-            </Button>
+
+          {/* Waiting indicator: if user approved but approvals < threshold (pending state) */}
+          {isPending && isApprovedByUser && typeof threshold !== 'undefined' && approvalsCount < parseInt(threshold || 0) && (
+            <div className="flex items-center px-3 py-1 text-sm text-yellow-300 bg-yellow-900/10 rounded">
+              <svg className="w-4 h-4 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3"></path></svg>
+              Waiting for others to approve ({approvalsCount}/{threshold})
+            </div>
           )}
+
+          {/* Pending state does not allow direct Execute; must be ACTIVE to execute per Move spec */}
           
+          {/* Active (1): Execute when due or approvals met, plus Pause and Cancel */}
           {isActive && (
-            <Button 
-              onClick={() => onPause && onPause(subscription_id)}
-              variant="secondary"
-              className="flex items-center px-3 py-1 text-sm"
-            >
-              <Pause className="w-4 h-4 mr-1" /> Pause
-            </Button>
+            <>
+              {/* Show Execute when subscription is ACTIVE and not yet executed for the current cycle */}
+              {!isAtMaxPayments() && !isExecuted && onExecutePayment && (
+                <Button
+                  onClick={() => onExecutePayment(subscription_id)}
+                  className="flex items-center px-3 py-1 text-sm bg-green-600 hover:bg-green-700 mr-2"
+                >
+                  <Play className="w-4 h-4 mr-1" /> Execute Payment
+                </Button>
+              )}
+
+              <Button 
+                onClick={() => onPause && onPause(subscription_id)}
+                variant="secondary"
+                className="flex items-center px-3 py-1 text-sm mr-2"
+              >
+                <Pause className="w-4 h-4 mr-1" /> Pause
+              </Button>
+
+              <Button 
+                onClick={() => onCancel && onCancel(subscription_id)}
+                className="flex items-center px-3 py-1 text-sm bg-red-600 hover:bg-red-700"
+              >
+                <Square className="w-4 h-4 mr-1" /> Cancel
+              </Button>
+            </>
           )}
-          
+
+          {/* Paused (2): Resume + Cancel */}
           {isPaused && (
-            <Button 
-              onClick={() => onResume && onResume(subscription_id)}
-              className="flex items-center px-3 py-1 text-sm bg-blue-600 hover:bg-blue-700"
-            >
-              <Play className="w-4 h-4 mr-1" /> Resume
-            </Button>
+            <>
+              <Button 
+                onClick={() => onResume && onResume(subscription_id)}
+                className="flex items-center px-3 py-1 text-sm bg-blue-600 hover:bg-blue-700 mr-2"
+              >
+                <Play className="w-4 h-4 mr-1" /> Resume
+              </Button>
+              <Button 
+                onClick={() => onCancel && onCancel(subscription_id)}
+                className="flex items-center px-3 py-1 text-sm bg-red-600 hover:bg-red-700"
+              >
+                <Square className="w-4 h-4 mr-1" /> Cancel
+              </Button>
+            </>
           )}
-          
-          {!isCancelled && (
-            <Button 
-              onClick={() => onCancel && onCancel(subscription_id)}
-              className="flex items-center px-3 py-1 text-sm bg-red-600 hover:bg-red-700"
-            >
-              <Square className="w-4 h-4 mr-1" /> Cancel
-            </Button>
+
+          {/* Cancelled (3): label only */}
+          {isCancelled && (
+            <div className="text-sm text-gray-400">Cancelled</div>
           )}
         </div>
       </div>
@@ -221,6 +254,8 @@ const SubscriptionItem = ({
 
 export const SubscriptionsList = ({ wallet }) => {
   const [threshold, setThreshold] = useState(null);
+  const [page, setPage] = useState(0);
+  const pageSize = 10;
   // Approve subscription handler
   const handleApproveSubscription = async (subscriptionId) => {
     try {
@@ -319,8 +354,8 @@ export const SubscriptionsList = ({ wallet }) => {
     
     try {
       setLoading(true);
-      
-      const result = await supraApi.getAllSubscriptions(wallet.address);
+      const offset = page * pageSize;
+      const result = await supraApi.getAllSubscriptions(wallet.address, offset, pageSize);
       if (result.success) {
         const parsedSubscriptions = parseSubscriptions(result.data);
         setSubscriptions(parsedSubscriptions);
@@ -328,21 +363,34 @@ export const SubscriptionsList = ({ wallet }) => {
         console.error('Error loading subscriptions:', result.error);
         setSubscriptions([]);
       }
-      // Fetch wallet threshold (signatures required) to determine approvals logic
-      try {
-        const th = await supraApi.getThreshold(wallet.address);
-        if (th && th.success) {
-          setThreshold(th.data.threshold);
-        }
-      } catch (e) {
-        // ignore threshold errors
-      }
+      // Threshold is fetched separately in its own effect to avoid repeated calls during pagination
     } catch (error) {
       console.error('Error loading subscriptions:', error);
       setSubscriptions([]);
     } finally {
       setLoading(false);
     }
+  }, [wallet?.address, page, pageSize]);
+
+  useEffect(() => {
+    // when pageSize changes, reset to first page
+    setPage(0);
+  }, [pageSize]);
+
+  // Fetch wallet threshold once when wallet.address changes
+  useEffect(() => {
+    const fetchThreshold = async () => {
+      if (!wallet?.address) return;
+      try {
+        const th = await supraApi.getThreshold(wallet.address);
+        if (th && th.success) {
+          setThreshold(th.data.threshold);
+        }
+      } catch (e) {
+        // ignore
+      }
+    };
+    fetchThreshold();
   }, [wallet?.address]);
 
   useEffect(() => {
@@ -563,9 +611,9 @@ export const SubscriptionsList = ({ wallet }) => {
   // Filter subscriptions
   const filteredSubscriptions = subscriptions.filter(subscription => {
     if (filter === 'all') return true;
-    if (filter === 'active') return parseInt(subscription.status) === 0;
-    if (filter === 'paused') return parseInt(subscription.status) === 1;
-    if (filter === 'cancelled') return parseInt(subscription.status) === 2;
+    if (filter === 'active') return parseInt(subscription.status) === 1;
+    if (filter === 'paused') return parseInt(subscription.status) === 2;
+    if (filter === 'cancelled') return parseInt(subscription.status) === 3;
     return true;
   });
 
@@ -645,6 +693,17 @@ export const SubscriptionsList = ({ wallet }) => {
                 }
               />
             )}
+            <div className="flex items-center justify-between mt-4">
+              <div>
+                <Button onClick={() => { if (page > 0) { setPage(p => p - 1); } }} variant="secondary" className="px-3 py-1 mr-2" disabled={page === 0}>
+                  Previous
+                </Button>
+                <Button onClick={() => { setPage(p => p + 1); }} variant="secondary" className="px-3 py-1" disabled={filteredSubscriptions.length < pageSize}>
+                  Next
+                </Button>
+              </div>
+              <div className="text-sm text-gray-400">Page {page + 1}</div>
+            </div>
           </div>
         )}
       </Card>
