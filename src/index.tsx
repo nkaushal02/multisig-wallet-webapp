@@ -9,7 +9,10 @@ const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <React.StrictMode>
     <NotificationProvider>
-      <App />
+      <>
+        <a href="#main" className="sr-only focus:not-sr-only block p-2 bg-white/5 text-white rounded-md m-2">Skip to content</a>
+        <App />
+      </>
     </NotificationProvider>
   </React.StrictMode>
 );

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Shield, Copy, LogOut, Menu, X, FileText, HelpCircle, Lock, User } from 'lucide-react';
 import { Button } from '../ui';
@@ -121,6 +121,61 @@ export const Header: React.FC<HeaderProps> = ({
     setIsMobileMenuOpen(false);
   };
 
+  // Focus management for mobile menu (basic focus trap behavior)
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const previousActiveElement = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (isMobileMenuOpen) {
+      previousActiveElement.current = document.activeElement as HTMLElement | null;
+      // Move focus into the menu for accessibility
+      setTimeout(() => {
+        if (menuRef.current) {
+          const firstFocusable = menuRef.current.querySelector<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+          (firstFocusable || menuRef.current).focus();
+        }
+      }, 0);
+
+      const onKey = (e: KeyboardEvent) => {
+        // Close on Escape
+        if (e.key === 'Escape') {
+          closeMobileMenu();
+          return;
+        }
+
+        // Basic focus trap: keep Tab focus inside the mobile menu
+        if (e.key === 'Tab' && menuRef.current) {
+          const focusable = menuRef.current.querySelectorAll<HTMLElement>('a, button, input, select, textarea, [tabindex]:not([tabindex="-1"])');
+          const focusableArr = Array.from(focusable).filter((el) => !el.hasAttribute('disabled'));
+          if (focusableArr.length === 0) return;
+          const first = focusableArr[0];
+          const last = focusableArr[focusableArr.length - 1];
+          const active = document.activeElement as HTMLElement;
+
+          if (!e.shiftKey && active === last) {
+            // Tab from last element -> move to first
+            e.preventDefault();
+            first.focus();
+          } else if (e.shiftKey && (active === first || active === menuRef.current)) {
+            // Shift+Tab from first element -> move to last
+            e.preventDefault();
+            last.focus();
+          }
+        }
+      };
+
+      document.addEventListener('keydown', onKey);
+      return () => {
+        document.removeEventListener('keydown', onKey);
+      };
+    } else {
+      // restore focus
+      if (previousActiveElement.current) {
+        previousActiveElement.current.focus();
+      }
+    }
+  }, [isMobileMenuOpen]);
+
   const handleNavigation = (page: string) => {
     if (onNavigate) {
       onNavigate(page);
@@ -150,7 +205,7 @@ export const Header: React.FC<HeaderProps> = ({
   ];
 
   return (
-    <header className="bg-black/30 backdrop-blur-lg border-b border-white/10 relative">
+  <header role="navigation" className="bg-black/30 backdrop-blur-lg border-b border-white/10 relative">
       <div className="w-full max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 overflow-x-hidden">
         <div className="flex justify-between items-center h-14 sm:h-16">
           {/* Logo and Brand */}
@@ -181,20 +236,13 @@ export const Header: React.FC<HeaderProps> = ({
             {walletConnected ? (
               <>
                 {/* Connected Wallet Info */}
-                <div 
-                  className="flex items-center space-x-2 px-3 py-2 rounded-lg border" 
-                  style={{ backgroundColor: 'rgba(67, 170, 11, 0.2)', borderColor: 'rgba(67, 170, 11, 0.3)' }}
-                >
+                <div className="flex items-center space-x-2 px-3 py-2 rounded-lg border rv-header-wallet">
                   <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
                   <WalletIcon type={selectedWalletType} className="w-4 h-4" />
-                  <span className="text-xs" style={{ color: '#8FD460' }}>
+                  <span className="text-xs rv-wallet-address">
                     {formatAddress(connectedAddress)}
                   </span>
-                  <button 
-                    onClick={handleCopyAddress} 
-                    className="hover:text-white hidden xs:inline-flex" 
-                    style={{ color: '#8FD460' }}
-                  >
+                  <button onClick={handleCopyAddress} className="hover:text-white hidden xs:inline-flex rv-wallet-address">
                     <Copy className="w-3 h-3" />
                   </button>
                 </div>
@@ -229,7 +277,7 @@ export const Header: React.FC<HeaderProps> = ({
             
             {/* Connected Wallet - Mobile Compact */}
             {walletConnected && (
-              <div className="flex items-center space-x-1 sm:space-x-2 px-2 py-1 rounded-md" style={{ backgroundColor: 'rgba(67, 170, 11, 0.15)' }}>
+              <div className="flex items-center space-x-1 sm:space-x-2 px-2 py-1 rounded-md rv-header-wallet-compact">
                 <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-green-400 rounded-full animate-pulse"></div>
                 <WalletIcon type={selectedWalletType} className="w-3 h-3 sm:w-4 sm:h-4 hidden sm:inline-flex" />
                 <span className="text-xs text-green-400 sm:hidden">●</span>
@@ -260,7 +308,7 @@ export const Header: React.FC<HeaderProps> = ({
             />
             
             {/* Mobile Menu */}
-            <div className="fixed top-0 right-2 w-80 max-w-[calc(100vw-1rem)] h-[calc(100vh-1rem)] bg-slate-900/95 backdrop-blur-lg border border-slate-700 rounded-lg shadow-xl z-[9999] lg:hidden overflow-y-auto">
+            <div ref={menuRef} role="dialog" aria-modal="true" aria-label="Mobile menu" tabIndex={-1} className="fixed top-0 right-2 w-80 max-w-[calc(100vw-1rem)] h-[calc(100vh-1rem)] bg-slate-900/95 backdrop-blur-lg border border-slate-700 rounded-lg shadow-xl z-[9999] lg:hidden overflow-y-auto">
               {/* Close button inside the menu (always visible) */}
               <button
                 aria-label="Close menu"
@@ -280,26 +328,19 @@ export const Header: React.FC<HeaderProps> = ({
                 {walletConnected ? (
                   <div className="space-y-3">
                     <h3 className="text-sm font-medium text-gray-300">Connected Wallet</h3>
-                    <div 
-                      className="flex items-center justify-between p-3 rounded-lg border" 
-                      style={{ backgroundColor: 'rgba(67, 170, 11, 0.2)', borderColor: 'rgba(67, 170, 11, 0.3)' }}
-                    >
+                    <div className="flex items-center justify-between p-3 rounded-lg border rv-header-wallet">
                       <div className="flex items-center space-x-3">
                         <div className="w-3 h-3 bg-green-400 rounded-full animate-pulse"></div>
                         <div className="flex items-center space-x-2">
                           <WalletIcon type={selectedWalletType} className="w-5 h-5" />
                           <div>
-                            <div className="text-xs" style={{ color: '#8FD460' }}>
+                            <div className="text-xs rv-wallet-address">
                               {formatAddress(connectedAddress)}
                             </div>
                           </div>
                         </div>
                       </div>
-                      <button 
-                        onClick={handleCopyAddress} 
-                        className="p-2 rounded-lg hover:bg-white/10 transition sm:inline-flex hidden" 
-                        style={{ color: '#8FD460' }}
-                      >
+                      <button onClick={handleCopyAddress} className="p-2 rounded-lg hover:bg-white/10 transition sm:inline-flex hidden rv-wallet-address">
                         <Copy className="w-4 h-4" />
                       </button>
                     </div>

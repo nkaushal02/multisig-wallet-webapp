@@ -566,7 +566,7 @@ export const MainApp: React.FC = () => {
           onError={error}
         />
 
-        <main className="flex-1">
+  <main id="main" role="main" className="flex-1">
           {walletConnected ? (
             <WalletDashboard
               myWallets={myWallets}

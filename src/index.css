@@ -2,5 +2,61 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Project-specific utility classes to replace inline styles */
+.rv-header-wallet {
+	background-color: rgba(67, 170, 11, 0.2);
+	border-color: rgba(67, 170, 11, 0.3);
+}
+.rv-header-wallet-compact {
+	background-color: rgba(67, 170, 11, 0.15);
+}
+.rv-wallet-address {
+	color: #8FD460;
+}
+.rv-menu-icon {
+	color: #43AA0B;
+}
+.rv-hero-overlay {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	background: linear-gradient(180deg, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0.35) 50%, rgba(0,0,0,0.25) 100%);
+}
+.rv-sr-focusable:focus {
+	position: absolute;
+	left: 0.5rem;
+	top: 0.5rem;
+	background: rgba(255,255,255,0.05);
+	color: white;
+	padding: 0.5rem 0.75rem;
+	border-radius: 0.375rem;
+	z-index: 9999;
+}
+
+/* Respect user's reduced motion preference: disable non-essential animations/transitions */
+@media (prefers-reduced-motion: reduce) {
+	/* Disable Tailwind animate utilities and any animation classes */
+	[class*="animate-"] {
+		animation: none !important;
+	}
+
+	/* Remove CSS transitions/animations globally (keeps functionality but removes motion) */
+	* {
+		transition: none !important;
+		animation: none !important;
+		scroll-behavior: auto !important;
+	}
+
+	/* Also pause any CSS animation playback states */
+	.rv-hero-overlay,
+	.rv-header-wallet,
+	.rv-header-wallet-compact,
+	.rv-wallet-address,
+	.rv-menu-icon,
+	.rv-sr-focusable {
+		animation-play-state: paused !important;
+	}
+}
+
 /* Import our common styles */
 @import './styles/common.css';

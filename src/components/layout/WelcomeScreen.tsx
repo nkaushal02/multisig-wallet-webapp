@@ -56,49 +56,80 @@ export const WelcomeScreen = ({ onConnectWallet, onNavigate }) => {
   const [activeSecurityDemo, setActiveSecurityDemo] = useState(null);
   const shape1Ref = useRef<HTMLDivElement | null>(null);
   const shape2Ref = useRef<HTMLDivElement | null>(null);
-  const bgRef = useRef<HTMLDivElement | null>(null);
 
   // Parallax effect for decorative shapes
   useEffect(() => {
     let rafId = 0;
+    let pending = false;
+    // store mouse-derived targets and scroll offset
+    let mouseTarget = { x1: 0, y1: 0, x2: 0, y2: 0 };
+    let scrollOffset = 0;
+    const prefersReducedMotion = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // If user prefers reduced motion, pause CSS animations for shapes and skip JS-driven parallax
+    if (prefersReducedMotion) {
+      if (shape1Ref.current) {
+        shape1Ref.current.style.animationPlayState = 'paused';
+        shape1Ref.current.style.transition = 'transform 0.3s ease-out';
+        shape1Ref.current.style.transform = '';
+      }
+      if (shape2Ref.current) {
+        shape2Ref.current.style.animationPlayState = 'paused';
+        shape2Ref.current.style.transition = 'transform 0.3s ease-out';
+        shape2Ref.current.style.transform = '';
+      }
+      return;
+    }
+
+    const scheduleFrame = () => {
+      if (!pending) {
+        pending = true;
+        rafId = requestAnimationFrame(update);
+      }
+    };
+
     const onMove = (e: MouseEvent) => {
       const w = window.innerWidth;
       const h = window.innerHeight;
       const x = (e.clientX - w / 2) / (w / 2);
       const y = (e.clientY - h / 2) / (h / 2);
 
-      if (shape1Ref.current) {
-        // move slightly opposite direction for depth
-        shape1Ref.current.style.transform = `translate3d(${-x * 12}px, ${-y * 8}px, 0) scale(1.02)`;
-      }
-      if (shape2Ref.current) {
-        shape2Ref.current.style.transform = `translate3d(${x * 8}px, ${y * 6}px, 0) rotate(3deg)`;
-      }
+      // store targets; do not write styles here
+      mouseTarget.x1 = -x * 12;
+      mouseTarget.y1 = -y * 8;
+      mouseTarget.x2 = x * 8;
+      mouseTarget.y2 = y * 6;
+
+      scheduleFrame();
     };
 
     const onScroll = () => {
       const sc = window.scrollY;
+      scrollOffset = -(sc / 1200) * 30;
+      scheduleFrame();
+    };
+
+    const update = () => {
+      pending = false;
+      // write transforms once per frame
       if (shape1Ref.current) {
-        const scShape = sc / 1200;
-        shape1Ref.current.style.transform = `translate3d(0, ${-scShape * 30}px, 0)`;
+        const tx = mouseTarget.x1 || 0;
+        const ty = (mouseTarget.y1 || 0) + (scrollOffset || 0);
+        // GPU-friendly transform
+        shape1Ref.current.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(1.02)`;
       }
-      if (bgRef.current) {
-        // subtle, capped parallax for the background image (gpu-friendly)
-        const translate = Math.min(80, sc * 0.06); // max ~80px
-        bgRef.current.style.transform = `translate3d(0, ${-translate}px, 0) scale(1.03)`;
+      if (shape2Ref.current) {
+        const tx2 = mouseTarget.x2 || 0;
+        const ty2 = mouseTarget.y2 || 0;
+        shape2Ref.current.style.transform = `translate3d(${tx2}px, ${ty2}px, 0) rotate(3deg)`;
       }
     };
 
-    const handler = (e: MouseEvent) => {
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => onMove(e));
-    };
-
-    window.addEventListener('mousemove', handler);
+    window.addEventListener('mousemove', onMove);
     window.addEventListener('scroll', onScroll, { passive: true });
 
     return () => {
-      window.removeEventListener('mousemove', handler);
+      window.removeEventListener('mousemove', onMove);
       window.removeEventListener('scroll', onScroll);
       if (rafId) cancelAnimationFrame(rafId);
     };
@@ -187,28 +218,9 @@ export const WelcomeScreen = ({ onConnectWallet, onNavigate }) => {
     <div className="space-y-4 sm:space-y-8">
       {/* Hero Section */}
       <section className="relative py-6 sm:py-20 px-4 overflow-hidden">
-        <div
-          ref={bgRef}
-          aria-hidden
-          style={{
-            // background image removed per request
-            position: 'absolute',
-            inset: 0,
-            zIndex: -2,
-            opacity: 0.98,
-            willChange: 'transform'
-          }}
-        />
+        {/* Background element removed — using overlay/gradients for hero */}
         {/* Stronger overlay for improved contrast */}
-        <div
-          aria-hidden
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background: 'linear-gradient(180deg, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0.35) 50%, rgba(0,0,0,0.25) 100%)',
-            zIndex: -1,
-          }}
-        />
+        <div aria-hidden className="rv-hero-overlay" />
         <div className="max-w-7xl mx-auto flex items-center min-h-[60vh] relative z-10">
           <div className="max-w-3xl mx-auto text-center">
             <div className="order-1">

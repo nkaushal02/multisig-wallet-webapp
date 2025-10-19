@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useEffect } from 'react';
 import { theme } from '../../styles/theme';
 import { ButtonProps } from '../../types';
 
@@ -122,6 +122,19 @@ export const Button: React.FC<ButtonProps> = ({
   );
 };
 
+// Small wrapper components for common button patterns
+export const PrimaryButton: React.FC<ButtonProps> = ({ children, className = '', ...props }) => (
+  <Button variant="primary" className={`rounded-xl font-bold ${className}`} {...props}>
+    {children}
+  </Button>
+);
+
+export const SecondaryButton: React.FC<ButtonProps> = ({ children, className = '', ...props }) => (
+  <Button variant="secondary" className={`rounded-lg ${className}`} {...props}>
+    {children}
+  </Button>
+);
+
 interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
   className?: string;
@@ -140,10 +153,64 @@ interface ModalProps {
 }
 
 export const Modal: React.FC<ModalProps> = ({ children, isOpen, onClose }) => {
+  // Hooks must be called unconditionally. Guard behavior inside the effect.
+  const modalRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const prevActive = document.activeElement as HTMLElement | null;
+
+    // Move focus into the modal
+    const focusTimer = setTimeout(() => {
+      if (modalRef.current) {
+        const focusable = modalRef.current.querySelector<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+        (focusable || modalRef.current).focus();
+      }
+    }, 0);
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose && onClose();
+        return;
+      }
+
+      if (e.key === 'Tab' && modalRef.current) {
+        const nodes = Array.from(modalRef.current.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'))
+          .filter((el) => !el.hasAttribute('disabled'));
+        if (nodes.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        const first = nodes[0];
+        const last = nodes[nodes.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else {
+          if (document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      }
+    };
+
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      clearTimeout(focusTimer);
+      // restore focus
+      if (prevActive) prevActive.focus();
+    };
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
-    <div className={theme.components.modal} onClick={onClose}>
+    <div className={theme.components.modal} onClick={onClose} role="dialog" aria-modal="true" tabIndex={-1} ref={modalRef}>
       <div onClick={(e) => e.stopPropagation()}>
         {children}
       </div>
