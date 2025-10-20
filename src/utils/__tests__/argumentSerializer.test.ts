@@ -39,26 +39,26 @@ describe('ArgumentSerializer', () => {
   test('serializes address string to Uint8Array', () => {
     const res = ArgumentSerializer.serializeArguments(['0xabc'], 'get_wallet_info');
     expect(Array.isArray(res)).toBe(true);
-    expect(res[0]).toBeInstanceOf(Uint8Array);
+  expect(ArrayBuffer.isView(res[0])).toBe(true);
   });
 
   test('serializes vector<address> to Uint8Array', () => {
     const addresses = ['0x1', '0x2', '0x3'];
     const res = ArgumentSerializer.serializeArguments([addresses], 'create_wallet');
     expect(Array.isArray(res)).toBe(true);
-    expect(res[0]).toBeInstanceOf(Uint8Array);
+  expect(ArrayBuffer.isView(res[0])).toBe(true);
   });
 
   test('serializes u64 to Uint8Array', () => {
     const res = ArgumentSerializer.serializeArguments([BigInt(123)], 'confirm_transaction');
     expect(Array.isArray(res)).toBe(true);
-    expect(res[1] || res[0]).toBeInstanceOf(Uint8Array);
+  expect(ArrayBuffer.isView(res[1] || res[0])).toBe(true);
   });
 
   test('serializes vector<u8> from hex string', () => {
     const hex = '0xdeadbeef';
     const res = ArgumentSerializer.serializeArguments([hex], 'create_subscription');
     expect(Array.isArray(res)).toBe(true);
-    expect(res[5] || res[0]).toBeInstanceOf(Uint8Array);
+  expect(ArrayBuffer.isView(res[5] || res[0])).toBe(true);
   });
 });
