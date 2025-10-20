@@ -1,1 +1,0 @@
-export { GovernanceList } from './GovernanceList';
