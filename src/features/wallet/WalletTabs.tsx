@@ -72,7 +72,7 @@ export const WalletTabs: React.FC<WalletTabsProps> = ({
       case 'governance':
         return <GovernanceList wallet={selectedWallet} />;
       case 'subscriptions':
-        return <SubscriptionsList wallet={selectedWallet} />;
+        return <SubscriptionsList wallet={selectedWallet} />; // labelled as Recurring Payments in UI
       case 'settings':
         return <WalletSettings wallet={selectedWallet} />;
       default:

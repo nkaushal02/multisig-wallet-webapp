@@ -135,7 +135,7 @@ const ThresholdModal = ({ isOpen, onClose, wallet, owners, onChangeThreshold }) 
     <Modal isOpen={isOpen} onClose={onClose}>
       <div className="p-6 bg-slate-800 rounded-lg max-w-2xl w-full max-h-[80vh] overflow-y-auto">
         <div className="flex justify-between items-center mb-6">
-          <h3 className="text-xl font-bold text-white">Change Signature Threshold</h3>
+            <h3 className="text-xl font-bold text-white">Change Signatures Required</h3>
           <button onClick={onClose} className="text-gray-400 hover:text-white">
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -145,8 +145,8 @@ const ThresholdModal = ({ isOpen, onClose, wallet, owners, onChangeThreshold }) 
 
         <div className="space-y-6">
         <div>
-          <p className="text-gray-300 mb-4">
-            Current threshold: <span className="text-white font-semibold">{currentThreshold} of {owners.length}</span> signatures required
+            <p className="text-gray-300 mb-4">
+              Current: <span className="text-white font-semibold">{currentThreshold} of {owners.length}</span> signatures required
           </p>
           <p className="text-sm text-gray-400 mb-4">
             Changing the signature threshold requires approval from current owners via governance proposal.

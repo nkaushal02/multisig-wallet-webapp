@@ -41,7 +41,7 @@ export const SubscriptionModal = ({ isOpen, onClose, onSubmit, wallet }) => {
     <Modal isOpen={isOpen} onClose={onClose}>
       <div className="p-6 bg-slate-800 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         <div className="flex justify-between items-center mb-6">
-          <h3 className="text-xl font-bold text-white">Create New Subscription</h3>
+          <h3 className="text-xl font-bold text-white">Create New Recurring Payment</h3>
           <button onClick={onClose} className="text-gray-400 hover:text-white">
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -189,7 +189,7 @@ export const SubscriptionModal = ({ isOpen, onClose, onSubmit, wallet }) => {
             <div className="p-4 bg-green-500/10 border border-green-500/20 rounded">
               <div className="text-sm text-green-400 font-medium">Wallet Balance Check</div>
               <div className="text-sm text-green-300">
-                Current Balance: {wallet.balance || '0'} SUPRA
+                Current Balance: {wallet.balance ? Number(wallet.balance).toFixed(6) : '0.000000'} SUPRA
                 <br />
                 Recommended: Keep 2-3x payment amount in wallet for reliable execution
               </div>
@@ -206,7 +206,7 @@ export const SubscriptionModal = ({ isOpen, onClose, onSubmit, wallet }) => {
             className="flex-1 bg-blue-600 hover:bg-blue-700"
             disabled={!formData.recipient || !formData.amount}
           >
-            Create Subscription
+            Create
           </Button>
         </div>
       </div>

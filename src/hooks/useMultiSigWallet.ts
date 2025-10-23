@@ -64,9 +64,10 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
             
             try {
               // Get additional data for each wallet
-              const [pendingTxs, transferLimitInfo] = await Promise.all([
+              const [pendingTxs, transferLimitInfo, isReadyResult] = await Promise.all([
                 supraApi.getPendingTransactions(walletAddress).catch(() => ({ success: false, data: [] })),
-                supraApi.getTransferLimitInfo(walletAddress).catch(() => ({ success: false, data: null }))
+                supraApi.getTransferLimitInfo(walletAddress).catch(() => ({ success: false, data: null })),
+                supraApi.isWalletReady(walletAddress).catch(() => ({ success: false, data: false }))
               ]);
               
               walletDetails.push({
@@ -84,6 +85,8 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
                 coolingPeriod: walletInfo ? walletInfo.coolingPeriodEnd : (transferLimitInfo.success ? (transferLimitInfo.data ? transferLimitInfo.data.cooling_period : null) : null),
                 cooling: walletInfo ? walletInfo.isInCoolingPeriod : false,
                 info: walletInfo,
+                isReady: isReadyResult.success ? !!isReadyResult.data : false,
+                pendingOwnerCount: walletInfo ? (walletInfo.pending_owner_count || 0) : 0,
                 walletId: walletInfo ? walletInfo.walletId.toString() : walletAddress.slice(-8),
                 errors: {
                   walletInfo: !walletInfo,
@@ -292,6 +295,11 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
       return { success: false, error: 'No wallet selected or not connected' };
     }
 
+    // Block transactions if wallet has pending invitations
+    if (selectedWallet && selectedWallet.isReady === false) {
+      return { success: false, error: 'Wallet is not ready: pending owner invitations', code: 27 };
+    }
+
     try {
       const amount = supraApi.parseSupraAmount(parseFloat(transactionData.amount));
       
@@ -374,6 +382,11 @@ export const useMultiSigWallet = (connectedAddress, signer, walletSubmitTransact
   const createProposal = async (proposalType, proposalData) => {
     if (!selectedWallet || !signer) {
       return { success: false, error: 'No wallet selected or not connected' };
+    }
+
+    // Block governance proposals when wallet is not ready
+    if (selectedWallet && selectedWallet.isReady === false) {
+      return { success: false, error: 'Wallet is not ready: pending owner invitations', code: 27 };
     }
 
     try {

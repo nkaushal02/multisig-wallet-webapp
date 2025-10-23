@@ -131,14 +131,16 @@ export class RibbitWalletHandler {
                 chainId,
             };
             const rawTransactionBase64 = await this.sdk.createRawTransactionBuffer(transactionPayload);
-            const response =
-                await this.sdk.signAndSendRawTransaction({
-                    rawTxn: rawTransactionBase64,
-                    chainId: chainId,
-                    meta: {
-                        description: 'Create MultiSig Wallet Transaction',
-                    },
-                });
+            console.debug('[RibbitWalletHandler] signing transaction', { moduleAddress, moduleName, functionName, chainId });
+            const response = await this.sdk.signAndSendRawTransaction({
+                rawTxn: rawTransactionBase64,
+                chainId: chainId,
+                meta: {
+                    description: 'Create MultiSig Wallet Transaction',
+                },
+            });
+
+            console.debug('[RibbitWalletHandler] signAndSendRawTransaction response:', response);
 
             let txHash = null;
             if (response) {
@@ -159,6 +161,7 @@ export class RibbitWalletHandler {
 
         } catch (txError) {
 
+            console.error('[RibbitWalletHandler] submitTransaction error:', txError);
             if (txError.message?.includes('FAILED_TO_DESERIALIZE_ARGUMENT')) {
                 throw new Error('Argument serialization error. Check argument types.');
             }

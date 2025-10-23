@@ -677,6 +677,127 @@ class SupraMultiSigAPI {
     }
   }
 
+  // ---------- INVITATION WORKFLOW HELPERS ----------
+
+  /**
+   * Check if wallet is ready (all invited owners accepted)
+   * Returns { success: true, data: boolean }
+   */
+  async isWalletReady(walletAddress) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const result = await this.client.view({
+        function: `${moduleAddresses.MULTISIG_WALLET}::is_wallet_ready`,
+        type_arguments: [],
+        arguments: [walletAddress]
+      });
+
+      // result may be [true] or true
+      const value = Array.isArray(result) ? result[0] : (result && result.result ? result.result[0] : result);
+      return { success: true, data: !!value };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  /**
+   * Get pending invitations for a wallet
+   * Returns InvitationInfo[] per on-chain view
+   */
+  async getPendingInvitations(walletAddress) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const result = await this.client.view({
+        function: `${moduleAddresses.MULTISIG_WALLET}::get_pending_invitations`,
+        type_arguments: [],
+        arguments: [walletAddress]
+      });
+
+      // Normalize response to array
+      const data = (result && result.result && Array.isArray(result.result) && result.result[0]) ? result.result[0] : (Array.isArray(result) ? result[0] || result : result);
+      return { success: true, data: data || [] };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  /**
+   * Get invitations for the current user (my invitations)
+   */
+  async getMyInvitations(myAddress) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const result = await this.client.view({
+        function: `${moduleAddresses.MULTISIG_WALLET}::get_my_invitations`,
+        type_arguments: [],
+        arguments: [myAddress]
+      });
+      const data = (result && result.result && Array.isArray(result.result) && result.result[0]) ? result.result[0] : (Array.isArray(result) ? result[0] || result : result);
+      return { success: true, data: data || [] };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  /**
+   * Accept ownership invitation (must be called by invitee)
+   * This will call the on-chain accept function
+   */
+  async acceptOwnershipInvitation(walletSubmitFn, acceptorAddress, walletAddress) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const payload = {
+        function: `${moduleAddresses.MULTISIG_WALLET}::accept_ownership_invitation`,
+        type_arguments: [],
+        arguments: [walletAddress]
+      };
+
+      return await executeTransaction({ walletSubmitFn, payload, rpcClient: this.client });
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  /**
+   * Revoke a pending invitation (owner action)
+   */
+  async revokeInvitation(walletSubmitFn, revokerAddress, walletAddress, inviteeAddress) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const payload = {
+        function: `${moduleAddresses.MULTISIG_WALLET}::revoke_invitation`,
+        type_arguments: [],
+        arguments: [walletAddress, inviteeAddress]
+      };
+      return await executeTransaction({ walletSubmitFn, payload, rpcClient: this.client });
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  /**
+   * Cleanup expired invitations older than 7 days
+   */
+  async cleanupExpiredInvitations(walletSubmitFn, callerAddress, walletAddress) {
+    this.ensureInitialized();
+    try {
+      const moduleAddresses = this.getModuleAddresses();
+      const payload = {
+        function: `${moduleAddresses.MULTISIG_WALLET}::cleanup_expired_invitations`,
+        type_arguments: [],
+        arguments: [callerAddress, walletAddress]
+      };
+      return await executeTransaction({ walletSubmitFn, payload, rpcClient: this.client });
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
   async getPendingProposals(walletAddress) {
     this.ensureInitialized();
     try {

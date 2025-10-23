@@ -10,6 +10,8 @@ import { FAQPage } from './pages/FAQPage';
 import { TermsPage } from './pages/TermsPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { Documentation } from './pages';
+import Security from './pages/Security';
+import PendingInvitations from './features/invitations/PendingInvitations';
 
 const AppRouter: React.FC = () => {
   return (
@@ -26,6 +28,8 @@ const AppRouter: React.FC = () => {
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/documentation" element={<Documentation />} />
+            <Route path="/security" element={<Security />} />
+            <Route path="/invitations" element={<PendingInvitations />} />
             
             {/* Catch all route - redirect to home */}
             <Route path="*" element={<MainApp />} />

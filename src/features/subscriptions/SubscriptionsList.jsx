@@ -637,7 +637,7 @@ export const SubscriptionsList = ({ wallet }) => {
             className="hidden sm:flex items-center space-x-2 px-4 py-2 bg-blue-600 hover:bg-blue-700"
           >
             <Plus className="w-4 h-4" />
-            <span>New Subscription</span>
+            <span>New Recurring Payment</span>
           </Button>
         </div>
 
@@ -688,8 +688,8 @@ export const SubscriptionsList = ({ wallet }) => {
                 title="No Subscriptions"
                 description={
                   filter === 'all' 
-                    ? "No recurring payments found. Create your first subscription to automate payments."
-                    : `No ${filter} subscriptions found.`
+                    ? "No recurring payments found. Create your first recurring payment to automate payments."
+                    : `No ${filter} recurring payments found.`
                 }
               />
             )}
@@ -729,7 +729,7 @@ export const SubscriptionsList = ({ wallet }) => {
       {/* Mobile Floating Action Button */}
       <MobileFloatingActionButton 
         onClick={() => setShowCreateModal(true)}
-        ariaLabel="New Subscription"
+        ariaLabel="New Recurring Payment"
       />
 
       {/* Transaction Progress Modal */}

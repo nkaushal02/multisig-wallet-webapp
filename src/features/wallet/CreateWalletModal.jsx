@@ -93,7 +93,7 @@ export const CreateWalletModal = ({ isOpen, onClose, onSubmit, connectedAddress 
           </div>
 
           <FormInput 
-            label={`Signature Threshold (1-${formData.owners.length})`} 
+            label={`Signatures Required (1-${formData.owners.length})`} 
             type="number" 
             placeholder="2" 
             value={formData.threshold} 

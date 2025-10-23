@@ -51,7 +51,7 @@ export const WalletDashboard: React.FC<WalletDashboardProps> = ({
     { id: 'overview', label: 'Overview', icon: TrendingUp },
     { id: 'transactions', label: 'Transactions', icon: Send },
     { id: 'governance', label: 'Governance', icon: Users },
-    { id: 'subscriptions', label: 'Subscriptions', icon: Calendar },
+  { id: 'subscriptions', label: 'Recurring Payments', icon: Calendar },
     { id: 'settings', label: 'Settings', icon: Settings }
   ];
 

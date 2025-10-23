@@ -6,7 +6,7 @@ export const MobileBottomNav = ({ activeTab, onTabChange, walletConnected }) => 
     { id: 'wallets', icon: Wallet, label: 'Wallets', alwaysShow: true },
     { id: 'transactions', icon: Send, label: 'Txns', requiresWallet: true },
     { id: 'governance', icon: Users, label: 'Gov', requiresWallet: true },
-    { id: 'subscriptions', icon: Calendar, label: 'Subs', requiresWallet: true },
+  { id: 'subscriptions', icon: Calendar, label: 'Recurring', requiresWallet: true },
     { id: 'settings', icon: Settings, label: 'Settings', requiresWallet: true },
   ];
 

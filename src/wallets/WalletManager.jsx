@@ -147,13 +147,31 @@ export class WalletManager {
         this.currentWalletType = 'starkey';
         
         // Setup account change listener
+        // Account change events can be transient during transaction flows.
+        // Debounce and verify the provider state before forcing a disconnect.
         this.starkeyHandler.setupAccountChangeListener((newAccounts) => {
           if (newAccounts?.length > 0) {
             // Update the stored address when account changes
             this.starkeyHandler.lastConnectedAddress = newAccounts[0];
-          } else {
-            this.disconnectWallet();
+            return;
           }
+
+          // Delay and verify provider state to avoid disconnecting on transient empty-account events
+          setTimeout(async () => {
+            try {
+              const provider = this.starkeyHandler.getProvider();
+              const accounts = provider ? await provider.account() : [];
+              if (!accounts || accounts.length === 0) {
+                // Only disconnect if the provider truly has no accounts
+                await this.disconnectWallet();
+              } else {
+                // Provider recovered; update the stored address
+                this.starkeyHandler.lastConnectedAddress = accounts[0];
+              }
+            } catch (err) {
+              // Ignore transient errors when querying provider
+            }
+          }, 400);
         });
         
       } else if (walletType === 'ribbit') {
@@ -204,16 +222,27 @@ export class WalletManager {
       throw new Error('Transaction payload is required');
     }
 
-    if (this.currentWalletType === 'starkey') {
-      const connectedAddress = this.getConnectedAddress();
-      if (!connectedAddress) {
-        throw new Error('Starkey wallet address not available. Please reconnect your wallet.');
+    try {
+      console.debug('[WalletManager] submitTransaction -> walletType=', this.currentWalletType);
+
+      let result;
+      if (this.currentWalletType === 'starkey') {
+        const connectedAddress = this.getConnectedAddress();
+        if (!connectedAddress) {
+          throw new Error('Starkey wallet address not available. Please reconnect your wallet.');
+        }
+        result = await this.currentWallet.submitTransaction(payload, connectedAddress);
+      } else if (this.currentWalletType === 'ribbit') {
+        result = await this.currentWallet.submitTransaction(payload);
+      } else {
+        throw new Error('Unsupported wallet type: ' + this.currentWalletType);
       }
-      return await this.currentWallet.submitTransaction(payload, connectedAddress);
-    } else if (this.currentWalletType === 'ribbit') {
-      return await this.currentWallet.submitTransaction(payload);
-    } else {
-      throw new Error('Unsupported wallet type: ' + this.currentWalletType);
+
+      console.debug('[WalletManager] submitTransaction result ->', result);
+      return result;
+    } catch (err) {
+      console.error('[WalletManager] submitTransaction error ->', err?.message || err);
+      throw err;
     }
   }
 

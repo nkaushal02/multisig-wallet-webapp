@@ -53,7 +53,7 @@ export const LazyWalletOverview = ({
         await new Promise(resolve => setTimeout(resolve, 200));
         return {
           icon: Shield,
-          label: "Threshold",
+          label: "Signatures",
           value: `${typeof wallet.threshold === 'number' ? wallet.threshold : (typeof wallet.threshold === 'object' ? wallet.threshold.threshold || 0 : 0)}/${wallet.owners?.length || 0}`,
           unit: "Signatures",
           color: "purple"

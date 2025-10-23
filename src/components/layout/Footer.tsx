@@ -66,7 +66,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 </a>
               </li>
               <li>
-                <a href="https://security.supra.com" className="text-gray-400 hover:text-white transition">
+                <a href="/security" className="text-gray-400 hover:text-white transition">
                   Security
                 </a>
               </li>

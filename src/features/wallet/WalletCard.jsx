@@ -105,6 +105,12 @@ export const WalletCard = ({ wallet, isSelected, onClick, network = 'testnet', u
       {isPaused && (
         <div className="absolute inset-0 bg-red-900/20 rounded-xl pointer-events-none"></div>
       )}
+      {/* Invitation pending banner */}
+      {!isPaused && wallet.isReady === false && (wallet.pendingOwnerCount > 0) && (
+        <div className="absolute top-3 left-3 right-3 bg-yellow-900/80 border border-yellow-700 text-yellow-100 rounded-md p-2 text-xs z-10">
+          Waiting for {wallet.pendingOwnerCount} owner{wallet.pendingOwnerCount > 1 ? 's' : ''} to accept invitation. <a href="#invitations" className="underline ml-1">View invitations</a>
+        </div>
+      )}
       <div className="flex items-center justify-between mb-3 sm:mb-4">
         <div className="flex items-center space-x-2 sm:space-x-3">
           <span className={`text-xs sm:text-sm ${isPaused ? 'text-red-300' : 'text-gray-400'}`}>
@@ -154,7 +160,7 @@ export const WalletCard = ({ wallet, isSelected, onClick, network = 'testnet', u
           </div>
         </div>
         <div className="text-right">
-          <div className={`${isPaused ? 'text-red-300' : 'text-gray-400'} text-xs`}>Threshold</div>
+          <div className={`${isPaused ? 'text-red-300' : 'text-gray-400'} text-xs`}>Signatures</div>
           <div className={`font-bold text-xs sm:text-sm ${isPaused ? 'text-red-200' : 'text-white'}`}>
             {formatThresholdDisplay(wallet.threshold, wallet.owners?.length || 0)}
           </div>

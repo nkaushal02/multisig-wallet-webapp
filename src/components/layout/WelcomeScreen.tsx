@@ -163,8 +163,8 @@ export const WelcomeScreen = ({ onConnectWallet, onNavigate }) => {
     {
       icon: Repeat,
       title: "Recurring Payments",
-      description: "Automated subscription and recurring payment management.",
-      details: ["Automated subscriptions", "Price-based triggers", "Flexible scheduling", "Team approvals required"]
+  description: "Automated recurring payment management.",
+  details: ["Automated recurring payments", "Price-based triggers", "Flexible scheduling", "Team approvals required"]
     },
     {
       icon: BarChart3,

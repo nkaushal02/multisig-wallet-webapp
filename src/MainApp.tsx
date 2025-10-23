@@ -3,6 +3,7 @@ import { Header } from './components/layout/Header';
 import { WelcomeScreen } from './components/layout/WelcomeScreen';
 import { Footer } from './components/layout/Footer';
 import { WalletDashboard } from './features/wallet/WalletDashboard';
+import InvitationsCollapsed from './features/invitations/InvitationsCollapsed';
 import { WalletConnectModal } from './features/wallet/WalletConnectModal';
 import { CreateWalletModal } from './features/wallet/CreateWalletModal';
 import { WalletCreationProgressModal } from './features/wallet/WalletCreationProgressModal';
@@ -28,6 +29,7 @@ export const MainApp: React.FC = () => {
     disconnectWallet,
     forceReconnect,
     submitTransaction: walletSubmitTransaction,
+    refreshWalletConnections,
   } = useWalletConnection();
 
   const {
@@ -52,6 +54,7 @@ export const MainApp: React.FC = () => {
   const [showWalletModal, setShowWalletModal] = useState(false);
   const [showCreateWallet, setShowCreateWallet] = useState(false);
   const [showTransactionModal, setShowTransactionModal] = useState(false);
+  const [refreshHeader, setRefreshHeader] = useState(false);
 
   const [transactionProgress, setTransactionProgress] = useState({
     isOpen: false,
@@ -71,10 +74,14 @@ export const MainApp: React.FC = () => {
     walletAddress: null
   });
 
-  const handleConnectWallet = () => setShowWalletModal(true);
+  const handleConnectWallet = () => {
+    setShowWalletModal(true);
+    setTimeout(() => setRefreshHeader(r => !r), 100); // force header refresh after modal
+  };
   const handleDisconnectWallet = () => {
     disconnectWallet();
     setSelectedWallet(null);
+    setTimeout(() => setRefreshHeader(r => !r), 100); // force header refresh after disconnect
     // Optionally clear other wallet-related state if needed
   };
 
@@ -190,6 +197,44 @@ export const MainApp: React.FC = () => {
           walletAddress: result.wallet.address,
           explorerUrl: `${networkConfig.explorerUrl}/${result.wallet.txHash}`
         }));
+
+        // After creation, poll wallet readiness and show pending invitations state
+        (async () => {
+          const walletAddr = result.wallet.address;
+          // Ensure our global wallet connection state is refreshed so header and UI reflect the new owner
+          try {
+            await refreshWalletConnections?.();
+          } catch (e) {
+            // ignore
+          }
+          let attempts = 0;
+          const maxAttempts = 60; // poll for ~5 minutes
+          while (attempts < maxAttempts) {
+            const readyRes = await supraApi.isWalletReady(walletAddr);
+            if (readyRes.success && readyRes.data === true) {
+              // Wallet ready
+              setWalletCreationProgress(prev => ({ ...prev, stage: 'ready' }));
+              // Persist wallet connection info in localStorage
+              if (result.wallet && result.wallet.address) {
+                // Persist walletType as 'EOA' by default
+                localStorage.setItem('walletType', 'EOA');
+                localStorage.setItem('walletAddress', result.wallet.address);
+                console.log('Persisted walletType: EOA', 'walletAddress:', result.wallet.address);
+              }
+              await refreshWalletConnections?.();
+              await refreshSelectedWallet();
+              window.location.href = '/';
+              break;
+            }
+            // update pending owner count if available
+            const pendingRes = await supraApi.getPendingInvitations(walletAddr).catch(() => ({ success: false }));
+            const anyPending = pendingRes as any;
+            const pendingCount = (anyPending && anyPending.success && Array.isArray(anyPending.data)) ? anyPending.data.filter(i => i.status === 0).length : 0;
+            setWalletCreationProgress(prev => ({ ...prev, stage: 'pending', pendingCount }));
+            attempts++;
+            await new Promise(r => setTimeout(r, 5000));
+          }
+        })();
       } else {
         // Wallet creation failed
         setWalletCreationProgress(prev => ({
@@ -550,6 +595,7 @@ export const MainApp: React.FC = () => {
           walletConnected={walletConnected}
           selectedWalletType={selectedWalletType}
           connectedAddress={connectedAddress}
+          refreshHeader={refreshHeader}
           onConnectWallet={handleConnectWallet}
           onDisconnectWallet={handleDisconnectWallet}
           onNavigate={(page) => {
@@ -566,10 +612,12 @@ export const MainApp: React.FC = () => {
           onError={error}
         />
 
-  <main id="main" role="main" className="flex-1">
+        <main id="main" role="main" className="flex-1">
           {walletConnected ? (
-            <WalletDashboard
-              myWallets={myWallets}
+            <>
+              <InvitationsCollapsed />
+              <WalletDashboard
+                myWallets={myWallets}
               selectedWallet={selectedWallet}
               transactions={transactions}
               proposals={proposals}
@@ -592,6 +640,7 @@ export const MainApp: React.FC = () => {
                 }
               }}
             />
+        </>
           ) : (
             <WelcomeScreen 
               onConnectWallet={handleConnectWallet}

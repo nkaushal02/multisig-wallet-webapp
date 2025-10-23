@@ -1,17 +1,19 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { Shield, Copy, LogOut, Menu, X, FileText, HelpCircle, Lock, User } from 'lucide-react';
 import { Button } from '../ui';
 import { NetworkSelector } from '../ui/NetworkSelector';
 import { WalletIcon } from '../ui/WalletIcon';
 import { formatAddress, copyToClipboard } from '../../utils/helpers';
-// import { useWalletConnection } from '../../hooks/useWalletConnection';
+import { useWalletConnection } from '../../hooks/useWalletConnection';
 import { useNotification } from '../ui/NotificationProvider';
 
 interface HeaderProps {
   walletConnected?: boolean;
   selectedWalletType?: string;
   connectedAddress?: string;
+  refreshHeader?: boolean;
   onNavigate?: (page: string) => void;
   onNetworkChange?: (networkKey: string) => Promise<void>;
   onConnectWallet?: () => void;
@@ -28,6 +30,7 @@ export const Header: React.FC<HeaderProps> = ({
   walletConnected,
   selectedWalletType,
   connectedAddress,
+  refreshHeader,
   onNavigate,
   onNetworkChange,
   onConnectWallet,
@@ -37,14 +40,18 @@ export const Header: React.FC<HeaderProps> = ({
   currentPage = null
 }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  
-  // Use props for wallet state to ensure immediate updates
-  // Remove local hook usage for walletConnected, connectedAddress, selectedWalletType
+  const navigate = useNavigate();
+  // Use props directly for wallet state
+  const effectiveWalletConnected = walletConnected;
+  const effectiveConnectedAddress = connectedAddress;
+  const effectiveSelectedWalletType = selectedWalletType;
   
   const { success, error } = useNotification();
 
+  // invitations moved to main screen; header no longer shows invites
+
   const handleCopyAddress = async () => {
-    const result = await copyToClipboard(connectedAddress);
+    const result = await copyToClipboard(effectiveConnectedAddress);
     if (result.success) {
       const successFn = onSuccess || success;
       successFn('Address copied to clipboard!', {
@@ -60,28 +67,21 @@ export const Header: React.FC<HeaderProps> = ({
     }
   };
 
-  const handleConnectWallet = () => {
+  const handleConnectWallet = async () => {
+    // Prefer parent handler if provided (keeps MainApp behaviour)
     if (onConnectWallet) {
       onConnectWallet();
-    } else {
-      // Since this is a generic header, we'll just trigger the external handler
-      // The wallet selection modal should be handled by the parent component
-      if (onConnectWallet) {
-        onConnectWallet();
-      }
+      return;
     }
+    // If no handler, do nothing (should always be provided by MainApp)
   };
 
-  const handleDisconnectWallet = () => {
+  const handleDisconnectWallet = async () => {
     if (onDisconnectWallet) {
       onDisconnectWallet();
-    } else {
-      const successFn = onSuccess || success;
-      successFn('Wallet disconnected successfully!', {
-        title: 'Disconnected',
-        message: 'Your wallet has been disconnected'
-      });
+      return;
     }
+    // If no handler, do nothing (should always be provided by MainApp)
   };
 
   const handleNetworkChange = async (networkKey: string) => {
@@ -180,11 +180,18 @@ export const Header: React.FC<HeaderProps> = ({
     if (onNavigate) {
       onNavigate(page);
     } else {
-      // Direct navigation for standalone pages
-      if (page === 'home') {
-        window.location.href = '/';
-      } else {
-        window.location.href = `/${page}`;
+      // Use react-router navigation to keep SPA behavior
+      try {
+        if (page === 'home') navigate('/');
+        else navigate(`/${page}`);
+        return;
+      } catch (e) {
+        // fallback to full-page navigation if navigate throws for any reason
+        if (page === 'home') {
+          window.location.href = '/';
+        } else {
+          window.location.href = `/${page}`;
+        }
       }
     }
     closeMobileMenu();
@@ -233,14 +240,14 @@ export const Header: React.FC<HeaderProps> = ({
             {/* Network Selector */}
             <NetworkSelector onNetworkChange={handleNetworkChange} />
             
-            {walletConnected ? (
+            {effectiveWalletConnected ? (
               <>
                 {/* Connected Wallet Info */}
                 <div className="flex items-center space-x-2 px-3 py-2 rounded-lg border rv-header-wallet">
                   <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-                  <WalletIcon type={selectedWalletType} className="w-4 h-4" />
+                  <WalletIcon type={effectiveSelectedWalletType} className="w-4 h-4" />
                   <span className="text-xs rv-wallet-address">
-                    {formatAddress(connectedAddress)}
+                    {formatAddress(effectiveConnectedAddress)}
                   </span>
                   <button onClick={handleCopyAddress} className="hover:text-white hidden xs:inline-flex rv-wallet-address">
                     <Copy className="w-3 h-3" />
@@ -256,6 +263,7 @@ export const Header: React.FC<HeaderProps> = ({
                   <LogOut className="w-4 h-4" />
                   <span className="hidden xl:inline">Disconnect</span>
                 </Button>
+                {/* Invitations moved to main screen */}
               </>
             ) : (
               <Button
@@ -276,10 +284,10 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
             
             {/* Connected Wallet - Mobile Compact */}
-            {walletConnected && (
+            {effectiveWalletConnected && (
               <div className="flex items-center space-x-1 sm:space-x-2 px-2 py-1 rounded-md rv-header-wallet-compact">
                 <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-green-400 rounded-full animate-pulse"></div>
-                <WalletIcon type={selectedWalletType} className="w-3 h-3 sm:w-4 sm:h-4 hidden sm:inline-flex" />
+                <WalletIcon type={effectiveSelectedWalletType} className="w-3 h-3 sm:w-4 sm:h-4 hidden sm:inline-flex" />
                 <span className="text-xs text-green-400 sm:hidden">●</span>
               </div>
             )}
@@ -325,17 +333,17 @@ export const Header: React.FC<HeaderProps> = ({
                 </div>
 
                 {/* Wallet Connection Status */}
-                {walletConnected ? (
+                {effectiveWalletConnected ? (
                   <div className="space-y-3">
                     <h3 className="text-sm font-medium text-gray-300">Connected Wallet</h3>
                     <div className="flex items-center justify-between p-3 rounded-lg border rv-header-wallet">
                       <div className="flex items-center space-x-3">
                         <div className="w-3 h-3 bg-green-400 rounded-full animate-pulse"></div>
                         <div className="flex items-center space-x-2">
-                          <WalletIcon type={selectedWalletType} className="w-5 h-5" />
+                          <WalletIcon type={effectiveSelectedWalletType} className="w-5 h-5" />
                           <div>
                             <div className="text-xs rv-wallet-address">
-                              {formatAddress(connectedAddress)}
+                              {formatAddress(effectiveConnectedAddress)}
                             </div>
                           </div>
                         </div>
