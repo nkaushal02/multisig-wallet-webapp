@@ -109,7 +109,7 @@ export const CreateWalletModal = ({ isOpen, onClose, onSubmit, connectedAddress 
           />
           
           <FormInput 
-            label="Unique Seed" 
+            label="Unique ID" 
             placeholder="my_company_treasury" 
             value={formData.seed} 
             onChange={(e) => setFormData({...formData, seed: e.target.value})} 

@@ -67,7 +67,6 @@ export const useWalletConnection = () => {
       const connectionStatus = await walletManager.initialize();
       
       if (connectionStatus.connected) {
-        console.log('Wallet connection found:', connectionStatus);
         setWalletConnected(true);
         setConnectedAddress(connectionStatus.address);
         setSelectedWalletType(connectionStatus.walletType);
