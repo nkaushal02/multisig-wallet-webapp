@@ -685,7 +685,7 @@ export const SubscriptionsList = ({ wallet }) => {
             ) : (
               <EmptyState
                 icon={Calendar}
-                title="No Subscriptions"
+                title="No Reccuring Payments"
                 description={
                   filter === 'all' 
                     ? "No recurring payments found. Create your first recurring payment to automate payments."

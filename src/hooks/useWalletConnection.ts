@@ -21,23 +21,43 @@ export const useWalletConnection = () => {
 
   // Check wallet connection status WITHOUT clearing cache (for wallet change detection)
   const checkWalletConnections = useCallback(async () => {
-    const connectionStatus = await walletManager.checkConnectionStatus();
-    if (connectionStatus.connected) {
-      setWalletConnected(true);
-      setConnectedAddress(connectionStatus.address);
-      setSelectedWalletType(connectionStatus.walletType);
-      setSigner(connectionStatus.address);
-      // Persist connection info
-      localStorage.setItem('walletType', connectionStatus.walletType);
-      localStorage.setItem('walletAddress', connectionStatus.address);
-    } else {
+    try {
+      const connectionStatus = await walletManager.checkConnectionStatus();
+      if (connectionStatus.connected) {
+        setWalletConnected(true);
+        setConnectedAddress(connectionStatus.address);
+        setSelectedWalletType(connectionStatus.walletType);
+        setSigner(connectionStatus.address);
+        // Persist connection info
+        localStorage.setItem('walletType', connectionStatus.walletType);
+        localStorage.setItem('walletAddress', connectionStatus.address);
+      } else {
+        // Only update state, do NOT clear localStorage unless user logs out
+        setWalletConnected(false);
+        setConnectedAddress(null);
+        setSelectedWalletType(null);
+        setSigner(null);
+        // Optionally, show a reconnect prompt here
+        if (window.Notification && Notification.permission === 'granted') {
+          new Notification('Wallet disconnected', {
+            body: 'Your wallet was disconnected. Tap to reconnect.',
+          });
+        } else {
+          // Fallback: log to console
+          console.warn('[useWalletConnection] Wallet disconnected. Please reconnect.');
+        }
+      }
+      return connectionStatus;
+    } catch (err) {
+      // Handle connection errors gracefully
+      console.error('[useWalletConnection] Error checking wallet connection:', err);
+      // Do NOT clear localStorage
       setWalletConnected(false);
       setConnectedAddress(null);
       setSelectedWalletType(null);
       setSigner(null);
-      // Do NOT clear localStorage here
+      return { connected: false, error: err };
     }
-    return connectionStatus;
   }, [walletManager]);
 
   // Force refresh wallet connections (ONLY use when you need to clear cache)

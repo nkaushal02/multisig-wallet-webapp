@@ -190,7 +190,7 @@ const EmergencyControls = ({ walletAddress, userAddress, onStatusUpdate, size = 
             bg-red-100 hover:bg-red-200 text-red-700 
             rounded-lg transition-colors duration-200 
             disabled:opacity-50 disabled:cursor-not-allowed
-            border border-red-300
+            border border-red-300 expand-button
           `}
           title="Emergency pause wallet"
         >

@@ -64,8 +64,8 @@ export default function InvitationsCollapsed({ className = '' }) {
             <div className="text-sm font-semibold text-white">You have {pending.length} pending invitation{pending.length !== 1 ? 's' : ''}</div>
             <div className="text-xs text-slate-400">Respond to invitations to complete wallet setups</div>
           </div>
-          <div className="flex items-center space-x-2">
-            <button onClick={() => { setOpen(!open); if (!open) loadInvitations(); }} aria-label={open ? 'Collapse invitations' : 'Expand invitations'} className="p-2 bg-[#0f766e] hover:bg-[#0b6a60] text-white rounded">
+          <div className="flex items-center space-x-2 ml-auto sm:ml-0">
+            <button onClick={() => { setOpen(!open); if (!open) loadInvitations(); }} aria-label={open ? 'Collapse invitations' : 'Expand invitations'} className="expand-button p-2 bg-[#0f766e] hover:bg-[#0b6a60] text-white rounded">
               {open ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
             </button>
           </div>

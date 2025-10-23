@@ -197,8 +197,6 @@ export const Header: React.FC<HeaderProps> = ({
     closeMobileMenu();
   };
 
-
-
   const menuItems = [
     {
       category: 'Information',
@@ -231,7 +229,11 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={() => handleNavigation('home')} 
               className="text-base font-bold text-white hover:text-gray-200 transition sm:hidden"
             >
-              MultiSig
+              <img
+              src="/RibbotVault-Logo.png"
+              alt="RibbotVault Logo"
+              className="h-8 w-auto inline-block align-middle mr-2"
+              />
             </button>
           </div>
           

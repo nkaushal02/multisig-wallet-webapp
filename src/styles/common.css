@@ -633,7 +633,6 @@ html, body {
 .border-primary { border-color: var(--color-primary); }
 .border-primary-border { border-color: var(--color-primary-border); }
 
-/* ===== RESPONSIVE DESIGN ===== */
 @media (max-width: 768px) {
   .container {
     padding: 0 0.5rem;
@@ -648,9 +647,14 @@ html, body {
     margin: 0.5rem;
     padding: 1.5rem;
   }
+
+  .expand-button {
+    padding: 8px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+  }
 }
 
-/* ===== COMPONENT SPECIFIC COLORS ===== */
 .icon-primary { color: var(--color-primary); }
 .icon-purple { color: var(--color-purple); }
 .icon-blue { color: var(--color-blue); }
