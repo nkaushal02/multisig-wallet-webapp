@@ -47,7 +47,7 @@ export class RibbitWalletHandler {
         // DApp metadata for Ribbit connection
         const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
         const dappMetadata = {
-            name: 'MultiSig Wallet',
+            name: 'Ribbit Vault Multisig Wallet',
             description: 'A secure multi-signature wallet application built on Supra blockchain',
             logo: `${baseUrl}/logo192.png`,
             url: baseUrl,
@@ -136,7 +136,7 @@ export class RibbitWalletHandler {
                 rawTxn: rawTransactionBase64,
                 chainId: chainId,
                 meta: {
-                    description: 'Create MultiSig Wallet Transaction',
+                    description: 'Create Ribbit Vault MultiSig Wallet Transaction',
                 },
             });
 

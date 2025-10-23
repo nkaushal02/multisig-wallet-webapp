@@ -15,8 +15,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           {/* Brand */}
           <div className="col-span-1 md:col-span-1">
             <div className="flex items-center space-x-3 mb-4">
-              <Shield className="w-8 h-8 text-[#43AA0B]" />
-              <span className="text-xl font-bold text-white">MultiSig Wallet</span>
+              <span className="text-xl font-bold text-white">Ribbit Vault</span>
             </div>
             <p className="text-gray-400 text-sm">
               Secure collaborative cryptocurrency management on the Supra blockchain.
@@ -43,11 +42,6 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   FAQ
                 </a>
               </li>
-              <li>
-                <a href="/documentation" className="text-gray-400 hover:text-white transition">
-                  Documentation
-                </a>
-              </li>
             </ul>
           </div>
 
@@ -58,11 +52,6 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               <li>
                 <a href="https://discord.com/invite/PQ96y6S9aS" className="text-gray-400 hover:text-white transition">
                   Help Center
-                </a>
-              </li>
-              <li>
-                <a href="mailto:support@ribbitwallet.com" className="text-gray-400 hover:text-white transition">
-                  Contact Us
                 </a>
               </li>
               <li>
@@ -93,11 +82,6 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   Terms of Service
                 </button>
               </li>
-              <li>
-                <a href="https://compliance.supra.com" className="text-gray-400 hover:text-white transition">
-                  Compliance
-                </a>
-              </li>
             </ul>
           </div>
         </div>
@@ -105,17 +89,14 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
         <div className="border-t border-slate-700 mt-8 pt-8">
           <div className="flex flex-col md:flex-row justify-between items-center">
             <p className="text-gray-400 text-sm">
-              © {currentYear} MultiSig Wallet. All rights reserved.
+              © {currentYear} Ribbit Nova Inc. All rights reserved.
             </p>
             
             <div className="flex items-center space-x-4 mt-4 md:mt-0">
-              <a href="https://github.com/supra-oracles" className="text-gray-400 hover:text-white transition">
-                <Github className="w-5 h-5" />
-              </a>
-              <a href="https://twitter.com/supra_oracles" className="text-gray-400 hover:text-white transition">
+              <a href="https://x.com/RibbitWallet" className="text-gray-400 hover:text-white transition">
                 <Twitter className="w-5 h-5" />
               </a>
-              <a href="mailto:info@supra.com" className="text-gray-400 hover:text-white transition">
+              <a href="mailto:support@ribbitwallet.com" className="text-gray-400 hover:text-white transition">
                 <Mail className="w-5 h-5" />
               </a>
             </div>
