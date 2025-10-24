@@ -39,7 +39,7 @@ export const SubscriptionModal = ({ isOpen, onClose, onSubmit, wallet }) => {
 
   return (
     <Modal isOpen={isOpen} onClose={onClose}>
-      <div className="p-6 bg-slate-800 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+      <div className="p-6 bg-slate-800 rounded-lg max-w-2xl w-full max-h-[90vh] max-w-[90vw] overflow-y-auto">
         <div className="flex justify-between items-center mb-6">
           <h3 className="text-xl font-bold text-white">Create New Recurring Payment</h3>
           <button onClick={onClose} className="text-gray-400 hover:text-white">

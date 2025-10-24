@@ -16,6 +16,7 @@ import { supraApi } from './utils/supraApi';
 import { getNetworkConfig, getCurrentNetwork } from './utils/supraConfig';
 import './utils/clearNetworkCache'; // This will auto-clear cache if ?clearCache=true is in URL
 import { CookiesConsent } from './components/ui/CookiesConsent';
+import { SubscriptionModal } from './features/subscriptions/SubscriptionModal';
 
 export const MainApp: React.FC = () => {
   // ...existing code...
@@ -54,6 +55,7 @@ export const MainApp: React.FC = () => {
   const [showWalletModal, setShowWalletModal] = useState(false);
   const [showCreateWallet, setShowCreateWallet] = useState(false);
   const [showTransactionModal, setShowTransactionModal] = useState(false);
+  const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
   const [refreshHeader, setRefreshHeader] = useState(false);
 
   const [transactionProgress, setTransactionProgress] = useState({
@@ -607,7 +609,7 @@ export const MainApp: React.FC = () => {
           onNetworkChange={handleNetworkChange}
           onCreateWallet={() => setShowCreateWallet(true)}
           onNewTransaction={() => setShowTransactionModal(true)}
-          onNewSubscription={() => {}}
+           onNewSubscription={() => setShowSubscriptionModal(true)}
           onSuccess={success}
           onError={error}
         />
@@ -626,7 +628,7 @@ export const MainApp: React.FC = () => {
               onSelectWallet={setSelectedWallet}
               onCreateWallet={() => setShowCreateWallet(true)}
               onNewTransaction={() => setShowTransactionModal(true)}
-              onNewSubscription={() => {}}
+               onNewSubscription={() => setShowSubscriptionModal(true)}
               onConfirmTransaction={handleConfirmTransaction}
               onExecuteTransaction={handleExecuteTransaction}
               onCreateProposal={handleCreateProposal}
@@ -733,6 +735,15 @@ export const MainApp: React.FC = () => {
           statusInfo={walletCreationProgress.statusInfo}
           walletAddress={walletCreationProgress.walletAddress}
         />
+
+        {showSubscriptionModal && (
+          <SubscriptionModal
+            isOpen={showSubscriptionModal}
+            onClose={() => setShowSubscriptionModal(false)}
+            onSubmit={() => {}}
+            wallet={selectedWallet}
+          />
+        )}
 
         <CookiesConsent />
     </div>

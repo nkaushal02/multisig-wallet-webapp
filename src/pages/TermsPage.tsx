@@ -18,14 +18,14 @@ export const TermsPage = () => {
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-green-900 to-slate-900">
       <Header currentPage="terms" />
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <div className="text-center mb-12">
-            <FileText className="w-12 h-12 sm:w-16 sm:h-16 text-[#43AA0B] mx-auto mb-6" />
-            <h1 className="text-3xl sm:text-4xl font-bold text-white mb-4">
+      <div className="max-w-4xl mx-auto px-2 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div className="mb-6 sm:mb-8">
+          <div className="text-center mb-8 sm:mb-12">
+            <FileText className="w-8 h-8 sm:w-16 sm:h-16 text-[#43AA0B] mx-auto mb-4 sm:mb-6" />
+            <h1 className="text-2xl sm:text-4xl font-bold text-white mb-2 sm:mb-4">
               Terms of Service
             </h1>
-            <p className="text-lg sm:text-xl text-gray-400">
+            <p className="text-base sm:text-xl text-gray-400">
               Last updated: October 16, 2025
             </p>
           </div>

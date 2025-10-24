@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, act } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { Shield, Copy, LogOut, Menu, X, FileText, HelpCircle, Lock, User } from 'lucide-react';
@@ -202,9 +202,11 @@ export const Header: React.FC<HeaderProps> = ({
       category: 'Information',
       items: [
         { icon: FileText, label: 'Features', action: () => handleNavigation('features') },
+        { icon: Shield, label: 'Security', action: () => handleNavigation('security') },
         { icon: HelpCircle, label: 'FAQ', action: () => handleNavigation('faq') },
         { icon: Lock, label: 'Terms & Conditions', action: () => handleNavigation('terms') },
         { icon: User, label: 'Privacy Policy', action: () => handleNavigation('privacy') },
+        { icon: HelpCircle, label: 'Help Center', action: () => window.open('https://discord.com/invite/PQ96y6S9aS', '_blank') }
       ]
     }
   ];

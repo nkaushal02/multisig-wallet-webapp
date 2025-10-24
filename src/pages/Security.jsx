@@ -9,13 +9,13 @@ export default function Security() {
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-green-900 to-slate-900">
       <Header currentPage="security" />
 
-      <section className="py-16 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-5xl mx-auto text-center mb-12">
-          <div className="inline-flex items-center justify-center bg-gradient-to-r from-[#43AA0B]/20 to-green-500/20 rounded-full p-4 mb-6">
-            <Shield className="w-12 h-12 text-[#43AA0B]" />
+      <section className="py-8 sm:py-16 px-2 sm:px-6 lg:px-8">
+        <div className="max-w-5xl mx-auto text-center mb-8 sm:mb-12">
+          <div className="inline-flex items-center justify-center bg-gradient-to-r from-[#43AA0B]/20 to-green-500/20 rounded-full p-2 sm:p-4 mb-4 sm:mb-6">
+            <Shield className="w-8 h-8 sm:w-12 sm:h-12 text-[#43AA0B]" />
           </div>
-          <h1 className="text-5xl font-bold text-white mb-4">Security, Privacy & Code Quality Report</h1>
-          <p className="text-xl text-gray-400 max-w-2xl mx-auto">
+          <h1 className="text-2xl sm:text-5xl font-bold text-white mb-2 sm:mb-4">Security, Privacy & Code Quality Report</h1>
+          <p className="text-base sm:text-xl text-gray-400 max-w-xs sm:max-w-2xl mx-auto">
             A summary of our verified protections, privacy posture, and ongoing monitoring for code quality.
           </p>
         </div>

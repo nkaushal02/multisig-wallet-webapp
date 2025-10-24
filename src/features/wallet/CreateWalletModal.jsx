@@ -45,7 +45,7 @@ export const CreateWalletModal = ({ isOpen, onClose, onSubmit, connectedAddress 
   
   return (
     <Modal isOpen={isOpen} onClose={onClose}>
-      <div className="bg-slate-800 rounded-2xl p-8 max-w-2xl w-full mx-4 border border-[rgba(67,170,11,0.3)] max-h-[90vh] overflow-y-auto">
+      <div className="bg-slate-800 rounded-2xl p-8 max-w-2xl w-full mx-4 border border-[rgba(67,170,11,0.3)] max-h-[90vh] max-w-[90vw] overflow-y-auto">
         <h2 className="text-2xl font-bold text-white mb-6">Create MultiSig Wallet</h2>
         
         <div className="space-y-4">
