@@ -1,5 +1,5 @@
 import React from 'react';
-import { Shield, Github, Twitter, Mail } from 'lucide-react';
+import { Twitter, Mail } from 'lucide-react';
 
 interface FooterProps {
   onNavigate?: (page: string) => void;
@@ -93,7 +93,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             </p>
             
             <div className="flex items-center space-x-4 mt-4 md:mt-0">
-              <a href="https://x.com/RibbitWallet" className="text-gray-400 hover:text-white transition">
+              <a href="https://x.com/RibbitWallet" className="text-gray-400 hover:text-white transition" target='_blank'>
                 <Twitter className="w-5 h-5" />
               </a>
               <a href="mailto:support@ribbitwallet.com" className="text-gray-400 hover:text-white transition">
