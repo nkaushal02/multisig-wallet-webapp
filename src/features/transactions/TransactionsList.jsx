@@ -134,6 +134,18 @@ const TransactionItem = ({
 
 export const TransactionsList = ({ transactions = [], wallet, onConfirm, onExecute, onNewTransaction, connectedAddress }) => {
   const [activeTab, setActiveTab] = useState('pending');
+  // Remove unused pendingRefreshKey
+  // Add state and fetch function for pending transactions
+  const [pendingTransactions, setPendingTransactions] = useState([]);
+  const fetchPendingTransactions = useCallback(async () => {
+    if (!wallet?.address) return;
+    const result = await supraApi.getPendingTransactions(wallet.address);
+    if (result.success) {
+      setPendingTransactions(result.data);
+    } else {
+      setPendingTransactions([]);
+    }
+  }, [wallet?.address]);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [detailsTransaction, setDetailsTransaction] = useState(null);
   const [allTransactions, setAllTransactions] = useState([]);
@@ -202,7 +214,7 @@ export const TransactionsList = ({ transactions = [], wallet, onConfirm, onExecu
     setCurrentPage(0); // Reset to 0-based page
   }, [activeTab]);
 
-  const pendingTransactions = parseTransactions(transactions);
+  // Re-parse transactions when refresh key changes
   
   // Filter transactions: only show pending transactions (executed: false)
   const displayPendingTransactions = pendingTransactions.filter(transaction => {
@@ -241,7 +253,12 @@ export const TransactionsList = ({ transactions = [], wallet, onConfirm, onExecu
           ].map(({ key, label }) => (
             <Button
               key={key}
-              onClick={() => setActiveTab(key)}
+              onClick={async () => {
+                setActiveTab(key);
+                if (key === 'pending') {
+                  await fetchPendingTransactions();
+                }
+              }}
               variant={activeTab === key ? 'primary' : 'secondary'}
               className="px-4 py-2 text-sm"
             >
