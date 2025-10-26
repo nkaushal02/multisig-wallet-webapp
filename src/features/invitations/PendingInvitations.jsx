@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supraApi } from '../../utils/supraApi';
+import { useMultiSigWallet } from '../../hooks/useMultiSigWallet';
 import { useWalletConnection } from '../../hooks/useWalletConnection';
 import InvitationCard from './InvitationCard';
 
@@ -8,6 +9,8 @@ export default function PendingInvitations() {
   const [loading, setLoading] = useState(false);
   const [multisigAddress, setMultisigAddress] = useState('');
   const { connectedAddress, submitTransaction } = useWalletConnection();
+  // Get wallet refresh function from hook
+  const { loadUserWallets } = useMultiSigWallet(connectedAddress);
 
   // Load my invitations when connected
   useEffect(() => {
@@ -34,9 +37,11 @@ export default function PendingInvitations() {
     try {
       const tx = await supraApi.acceptOwnershipInvitation(submitTransaction, connectedAddress, invite.wallet_address);
       if (tx && tx.success) {
-        // refresh
+        // refresh invitations
         const res = await supraApi.getMyInvitations(connectedAddress);
         if (res && res.success) setInvitations(res.data || []);
+        // refresh wallets
+        if (typeof loadUserWallets === 'function') await loadUserWallets();
       }
     } catch (err) {
       console.error('accept failed', err);

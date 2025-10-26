@@ -67,20 +67,14 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             <h3 className="text-white font-semibold mb-4">Legal</h3>
             <ul className="space-y-2 text-sm">
               <li>
-                <button 
-                  onClick={() => onNavigate?.('privacy')} 
-                  className="text-gray-400 hover:text-white transition"
-                >
+                <a href="/privacy" className="text-gray-400 hover:text-white transition">
                   Privacy Policy
-                </button>
+                </a>
               </li>
               <li>
-                <button 
-                  onClick={() => onNavigate?.('terms')} 
-                  className="text-gray-400 hover:text-white transition"
-                >
+                <a href="/terms" className="text-gray-400 hover:text-white transition">
                   Terms of Service
-                </button>
+                </a>
               </li>
             </ul>
           </div>

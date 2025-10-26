@@ -16,7 +16,8 @@ const Section = ({ title, children }) => (
 export const PrivacyPage = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-green-900 to-slate-900">
-      <Header currentPage="privacy" />
+  {/* @ts-ignore */}
+  <Header currentPage="privacy" onConnectWallet={(typeof window !== 'undefined' && window.mainAppProps && window.mainAppProps.onConnectWallet) || undefined} />
 
       <div className="max-w-4xl mx-auto px-2 sm:px-6 lg:px-8 py-6 sm:py-8">
         <div className="mb-6 sm:mb-8">

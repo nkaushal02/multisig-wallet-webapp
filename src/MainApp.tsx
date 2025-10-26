@@ -590,6 +590,16 @@ export const MainApp: React.FC = () => {
     }
   };
 
+  // Expose wallet connect handler for subpages (like FeaturesPage) on every render
+  React.useEffect(() => {
+    if (typeof window !== 'undefined') {
+      (window as any).mainAppProps = {
+        onConnectWallet: handleConnectWallet,
+      };
+      (window as any).connectedAddress = connectedAddress;
+    }
+  }, [handleConnectWallet, connectedAddress]);
+
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-900 via-green-900 to-slate-900">
       <div className="flex flex-col min-h-screen">

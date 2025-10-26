@@ -163,14 +163,18 @@ export const WelcomeScreen = ({ onConnectWallet, onNavigate }) => {
     {
       icon: Repeat,
       title: "Recurring Payments",
-  description: "Automated recurring payment management.",
-  details: ["Automated recurring payments", "Price-based triggers", "Flexible scheduling", "Team approvals required"]
+      description: "Automated recurring payment management.",
+      details: ["Automated recurring payments", "Price-based triggers", "Flexible scheduling", "Team approvals required"]
     },
     {
-      icon: BarChart3,
-      title: "Full Transparency",
-      description: "Complete audit trail and governance transparency.",
-      details: ["Complete TX history", "Event logging", "Audit-ready reports", "Governance voting records"]
+      icon: Users,
+      title: "Accept & Decline Invitations",
+      description: "Easily accept or decline wallet ownership invitations.",
+      details: [
+        "Accepting an invitation adds the wallet to your dashboard and grants you access as an owner.",
+        "Declining an invitation keeps your account secure and removes the pending invite.",
+        "You are always in control of which wallets you join."
+      ]
     }
   ];
 

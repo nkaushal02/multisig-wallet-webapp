@@ -5,9 +5,11 @@ import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 
 export default function Security() {
+  // @ts-ignore
+  const { onConnectWallet } = (typeof window !== 'undefined' && (window.mainAppProps || {}));
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-green-900 to-slate-900">
-      <Header currentPage="security" />
+      <Header currentPage="security" onConnectWallet={onConnectWallet} />
 
       <section className="py-8 sm:py-16 px-2 sm:px-6 lg:px-8">
         <div className="max-w-5xl mx-auto text-center mb-8 sm:mb-12">

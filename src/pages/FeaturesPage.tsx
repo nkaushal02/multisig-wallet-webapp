@@ -222,25 +222,28 @@ export const FeaturesPage = () => {
   
   const featureCards = [
     { icon: Shield, title: "Multi-Signature Security", description: "M-of-N signature requirements with zero trust architecture", gradient: "from-[#43AA0B] to-green-600" },
+    { icon: Users, title: "Accept & Decline Invitations", description: "Easily accept or decline wallet ownership invitations. Accepting adds the wallet to your dashboard; declining keeps your account secure and invitation-free.", gradient: "from-blue-500 to-green-400" },
     { icon: Clock, title: "Smart Spending Limits", description: "Auto-resetting daily caps with real-time tracking", gradient: "from-[#43AA0B] to-green-500" },
     { icon: Lock, title: "24-Hour Timelocks", description: "Automatic delays for large transactions with review windows", gradient: "from-[#43AA0B] to-green-700" },
     { icon: AlertCircle, title: "Emergency Pause", description: "Instant freeze capabilities for suspicious activities", gradient: "from-red-500 to-orange-600" },
     { icon: DollarSign, title: "Fair Fee Structure", description: "Volume-based pricing that rewards higher usage", gradient: "from-yellow-500 to-green-500" },
-  { icon: Repeat, title: "Recurring Payments", description: "Automated recurring payments with smart price conditions", gradient: "from-green-500 to-[#43AA0B]" },
+    { icon: Repeat, title: "Recurring Payments", description: "Automated recurring payments with smart price conditions", gradient: "from-green-500 to-[#43AA0B]" },
     { icon: Vote, title: "Democratic Governance", description: "Proposal-based decision making for wallet changes", gradient: "from-[#43AA0B] to-green-500" },
     { icon: Activity, title: "Transaction Tracking", description: "Complete visibility and audit trail for every transaction", gradient: "from-green-500 to-teal-500" },
     { icon: Globe, title: "Global Registry", description: "Platform-wide wallet tracking and verification", gradient: "from-green-400 to-[#43AA0B]" },
     { icon: Code, title: "Developer API", description: "REST API, webhooks, and SDK for seamless integration", gradient: "from-gray-500 to-gray-700" },
-    { icon: FileText, title: "Audit & Compliance", description: "Immutable logs and export capabilities for accounting", gradient: "from-orange-500 to-red-500" },
-    { icon: Zap, title: "Performance", description: "Lightning-fast execution on Supra blockchain", gradient: "from-green-600 to-[#43AA0B]" }
+    { icon: Zap, title: "Performance", description: "Lightning-fast execution on Supra blockchain", gradient: "from-green-600 to-[#43AA0B]" },
   ];
 
+  // Accept onConnectWallet from props (injected by MainApp)
+  // @ts-ignore
+  const { onConnectWallet } = (typeof window !== 'undefined' && (window as any).mainAppProps) || {};
   const globalConnectedAddress = typeof window !== 'undefined' ? (window as any).connectedAddress : null;
   const globalWalletConnected = Boolean(globalConnectedAddress);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-green-900 to-slate-900">
-      <Header currentPage="features" walletConnected={globalWalletConnected} connectedAddress={globalConnectedAddress} />
+      <Header currentPage="features" walletConnected={globalWalletConnected} connectedAddress={globalConnectedAddress} onConnectWallet={onConnectWallet} />
 
       {/* Hero Section */}
       <section className="py-12 px-4 sm:px-6 lg:px-8">

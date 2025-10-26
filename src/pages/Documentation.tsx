@@ -1,13 +1,22 @@
-import React from 'react';
-import { Shield, Layers, Users, ArrowRight, ArrowDown, Wallet, Repeat, FileText, Globe, CheckCircle, UserPlus, Settings2, Send, ThumbsUp, RefreshCw } from 'lucide-react';
-import { Card } from '../components/ui';
+import { useEffect } from 'react';
+import { Shield, Layers, Users, ArrowRight, Wallet, Repeat, FileText, Globe, CheckCircle, UserPlus, Settings2, Send, ThumbsUp } from 'lucide-react';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 
 export default function Documentation() {
+    useEffect(() => {
+        const interval = setInterval(() => {
+            // Trigger wallet data refresh here (replace with actual refresh function if needed)
+            if ((window as any).refreshSelectedWallet) {
+                (window as any).refreshSelectedWallet();
+            }
+        }, 30000); // 30 seconds
+        return () => clearInterval(interval);
+    }, []);
     return (
         <div className="min-h-screen bg-fixed bg-gradient-to-br from-slate-900 via-green-900 to-slate-900">
-            <Header currentPage="documentation" />
+            {/* @ts-ignore */}
+            <Header currentPage="documentation" onConnectWallet={(typeof window !== 'undefined' && window.mainAppProps && window.mainAppProps.onConnectWallet) || undefined} />
 
             {/* Hero Section */}
             <section className="py-20 px-4 sm:px-6 lg:px-8 flex items-center justify-center">
