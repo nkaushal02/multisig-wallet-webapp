@@ -3,17 +3,12 @@ import '../styles/home.css';
 import { Header, Footer, WelcomeScreen } from '../components/layout';
 import { useWalletConnection } from '../hooks/useWalletConnection';
 import { useMultiSigWallet } from '../hooks/useMultiSigWallet';
-import { error } from 'console';
-import supraApi from '../utils/supraApi';
 import { useNotification } from '../components/ui/NotificationProvider';
 
 export const Home = () => {
   const {
-    walletConnected,
     connectedAddress,
-    selectedWalletType,
     signer,
-    disconnectWallet,
     submitTransaction: walletSubmitTransaction,
   } = useWalletConnection();
 
@@ -24,44 +19,11 @@ export const Home = () => {
   const { success, error } = useNotification();
 
   const [showWalletModal, setShowWalletModal] = useState(false);
-  const [showCreateWallet, setShowCreateWallet] = useState(false);
-  const [showTransactionModal, setShowTransactionModal] = useState(false);
-  const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
   const [refreshHeader, setRefreshHeader] = useState(false);
 
   const handleConnectWallet = () => {
     setShowWalletModal(true);
     setTimeout(() => setRefreshHeader(r => !r), 100); // force header refresh after modal
-  };
-  const handleDisconnectWallet = () => {
-    disconnectWallet();
-    setSelectedWallet(null);
-    setTimeout(() => setRefreshHeader(r => !r), 100); // force header refresh after disconnect
-    // Optionally clear other wallet-related state if needed
-  };
-
-  const handleNetworkChange = async (networkKey: string) => {
-    try {
-      // Switch the API to the new network
-      await supraApi.switchNetwork(networkKey);
-
-      // Show success notification and refresh page
-      success('Network switched! Refreshing page...', {
-        title: 'Network Changed',
-        message: `Switching to ${networkKey === 'TESTNET' ? 'Supra Testnet' : 'Supra Mainnet'}`
-      });
-
-      // Refresh the page after a short delay to show the notification
-      setTimeout(() => {
-        window.location.reload();
-      }, 1500);
-
-    } catch (networkError) {
-      error('Failed to switch network', {
-        title: 'Network Error',
-        message: networkError.message || 'Could not connect to the selected network'
-      });
-    }
   };
 
 
@@ -74,7 +36,6 @@ export const Home = () => {
       (window as any).connectedAddress = connectedAddress;
     }
   }, [handleConnectWallet, connectedAddress]);
-
 
   return (
     <>

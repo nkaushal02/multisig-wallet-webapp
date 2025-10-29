@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 
 export const WelcomeScreen = ({ onConnectWallet, onNavigate }) => {
-  const [activeSecurityDemo, setActiveSecurityDemo] = useState(null);
   const shape1Ref = useRef<HTMLDivElement | null>(null);
   const shape2Ref = useRef<HTMLDivElement | null>(null);
 

@@ -84,6 +84,8 @@ export const Header: React.FC<HeaderProps> = ({
 
   const handleDisconnectWallet = async () => {
     await disconnectWallet();
+    // Refresh and redirect to home
+    window.location.href = '/';
   };
 
   const handleNetworkChange = async (networkKey: string) => {
