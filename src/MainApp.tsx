@@ -163,7 +163,6 @@ export const MainApp: React.FC = () => {
 
   const handleCreateWallet = async (walletData) => {
     try {
-      // Close the create wallet modal and show progress modal
       setShowCreateWallet(false);
       setWalletCreationProgress({
         isOpen: true,

@@ -6,7 +6,6 @@ import { Footer } from '../components/layout/Footer';
 export default function Documentation() {
     useEffect(() => {
         const interval = setInterval(() => {
-            // Trigger wallet data refresh here (replace with actual refresh function if needed)
             if ((window as any).refreshSelectedWallet) {
                 (window as any).refreshSelectedWallet();
             }
@@ -71,7 +70,7 @@ export default function Documentation() {
                         {/* Swimlane steps: Wallet Creation & Invitation */}
                         <div className="p-5 border-r border-green-500 flex flex-col items-center bg-green-950 rounded-bl-xl">
                             <UserPlus className="w-8 h-8 mb-2 text-green-500" />
-                            <div className="font-semibold text-white">Create Wallet</div>
+                            <div className="text-white">Create Wallet</div>
                             <div className="text-xs text-green-300">Set owners, threshold, limits</div>
                         </div>
                         <div className="p-5 border-r border-green-500 flex flex-col items-center bg-green-900">

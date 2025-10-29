@@ -130,7 +130,7 @@ export const CreateWalletModal = ({ isOpen, onClose, onSubmit, connectedAddress 
           <Button onClick={onClose} variant="secondary" className="flex-1">
             Cancel
           </Button>
-          <Button onClick={handleSubmit} className="flex-1 font-bold">
+          <Button onClick={handleSubmit} className="flex-1">
             Create Wallet
           </Button>
         </div>
