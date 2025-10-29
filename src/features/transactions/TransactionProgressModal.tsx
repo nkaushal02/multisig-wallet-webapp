@@ -363,7 +363,7 @@ export const TransactionProgressModal: React.FC<TransactionProgressModalProps> =
 
   return (
     <Modal isOpen={isOpen} onClose={stage === 'success' || stage === 'error' ? onClose : undefined}>
-      <div className="bg-slate-800 rounded-2xl p-8 max-w-md w-full mx-4 border border-[rgba(67,170,11,0.3)]">
+      <div className="bg-slate-800 rounded-2xl p-8 max-w-md w-full mx-4 border border-[rgba(0,255,163,0.3)]">
         {renderContent()}
       </div>
     </Modal>

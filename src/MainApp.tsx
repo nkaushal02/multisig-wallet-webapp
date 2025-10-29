@@ -19,7 +19,6 @@ import { CookiesConsent } from './components/ui/CookiesConsent';
 import { SubscriptionModal } from './features/subscriptions/SubscriptionModal';
 
 export const MainApp: React.FC = () => {
-  // ...existing code...
   const {
     walletConnected,
     connectedAddress,

@@ -4,17 +4,17 @@
 
 /* Project-specific utility classes to replace inline styles */
 .rv-header-wallet {
-	background-color: rgba(67, 170, 11, 0.2);
-	border-color: rgba(67, 170, 11, 0.3);
+  background-color: rgba(0, 255, 163, 0.12);
+  border-color: rgba(0, 255, 163, 0.18);
 }
 .rv-header-wallet-compact {
-	background-color: rgba(67, 170, 11, 0.15);
+  background-color: rgba(0, 255, 163, 0.08);
 }
 .rv-wallet-address {
-	color: #8FD460;
+  color: #00ffa3;
 }
 .rv-menu-icon {
-	color: #43AA0B;
+  color: #00ffa3;
 }
 .rv-hero-overlay {
 	position: absolute;
@@ -60,3 +60,4 @@
 
 /* Import our common styles */
 @import './styles/common.css';
+@import './styles/home.css';

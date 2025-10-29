@@ -32,7 +32,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({ isOpen, onCl
 
   return (
     <Modal isOpen={isOpen} onClose={onClose}>
-      <div className="bg-slate-800 rounded-2xl p-8 max-w-lg w-full mx-4 border border-[rgba(67,170,11,0.3)] max-w-[90vw]">
+      <div className="bg-slate-800 rounded-2xl p-8 max-w-lg w-full mx-4 border border-[rgba(0,255,163,0.3)] max-w-[90vw]">
         <h2 className="text-2xl font-bold text-white mb-6">New Transaction</h2>
         <div className="space-y-4">
           <FormInput 

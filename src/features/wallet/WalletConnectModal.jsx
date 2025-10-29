@@ -38,7 +38,7 @@ export const WalletConnectModal = ({ isOpen, onClose, onConnect, isConnecting, o
   if (isDetecting) {
     return (
       <Modal isOpen={isOpen} onClose={onClose}>
-        <div className="bg-gradient-to-br from-slate-900 via-green-900 to-slate-900 rounded-2xl p-8 max-w-md w-full mx-4 border border-[rgba(67,170,11,0.3)] shadow-2xl">
+        <div className="bg-gradient-to-br via-green-900 to-slate-900 rounded-2xl p-8 max-w-md w-full mx-4 border border-[rgba(0,255,163,0.3)] shadow-2xl">
           <h2 className="text-2xl font-bold text-white mb-6">Connect Wallet</h2>
           <div className="flex items-center justify-center py-8">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#43AA0B]"></div>
@@ -51,7 +51,7 @@ export const WalletConnectModal = ({ isOpen, onClose, onConnect, isConnecting, o
 
   return (
     <Modal isOpen={isOpen} onClose={onClose}>
-      <div className="bg-gradient-to-br from-slate-900 via-green-900 to-slate-900 rounded-2xl p-8 max-w-md w-full mx-4 border border-[rgba(67,170,11,0.3)] shadow-2xl">
+      <div className="bg-black rounded-2xl p-8 max-w-md w-full mx-4 border border-[rgba(0,255,163,0.3)] shadow-2xl">
         <h2 className="text-2xl font-bold text-white mb-6">Connect Wallet</h2>
         <p className="text-gray-400 mb-6">Choose your preferred wallet to connect</p>
         
@@ -63,8 +63,8 @@ export const WalletConnectModal = ({ isOpen, onClose, onConnect, isConnecting, o
               disabled={isConnecting}
               className={`w-full p-6 rounded-xl text-white flex items-center justify-between transition transform hover:scale-105 disabled:opacity-50 border shadow-lg ${
                 wallet.id === 'starkey' 
-                  ? 'bg-gradient-to-r from-[#43AA0B] to-[#2E7D07] border-[#43AA0B]/30 hover:border-[#43AA0B]/50'
-                  : 'bg-gradient-to-r from-slate-900 via-slate-800 to-black border-slate-600 hover:border-slate-500'
+                  ? 'bg-gradient-to-r from-[#f64ccc] to-[#f8a762] border-[#43AA0B]/30 hover:border-[#43AA0B]/50'
+                  : 'bg-gradient-to-r via-slate-800 to-black border-slate-600 hover:border-slate-500'
               }`}
             >
               <div className="flex items-center space-x-4">

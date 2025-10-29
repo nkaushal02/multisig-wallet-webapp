@@ -707,7 +707,7 @@ export const WalletSettings = ({ wallet }) => {
                   <Button 
                     onClick={handleEmergencyPause}
                     disabled={emergencyLoading || checkingPauseStatus}
-                    className="px-4 py-2 text-sm bg-red-600 hover:bg-red-700 text-white"
+                    className="px-4 py-2 text-sm bg-red-600 hover:bg-red-700 text-black"
                   >
                     {emergencyLoading ? 'Pausing...' : 'Emergency Pause'}
                   </Button>

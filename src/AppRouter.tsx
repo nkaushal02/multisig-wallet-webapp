@@ -11,7 +11,7 @@ import { TermsPage } from './pages/TermsPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { Documentation } from './pages';
 import Security from './pages/Security';
-import PendingInvitations from './features/invitations/PendingInvitations';
+import NotFoundPage from './pages/NotFoundPage';
 import Home from './pages/Home';
 
 const AppRouter: React.FC = () => {
@@ -20,10 +20,9 @@ const AppRouter: React.FC = () => {
       <NotificationProvider>
         <Router>
           <Routes>
+            <Route path="/" element={<Home />} />
             {/* Main app route */}
-            <Route path="/" element={<MainApp />} />
-            <Route path="/home" element={<Home />} />
-            
+            <Route path="/dashboard" element={<MainApp />} />
             {/* Separate pages for SEO */}
             <Route path="/features" element={<FeaturesPage />} />
             <Route path="/faq" element={<FAQPage />} />
@@ -31,10 +30,7 @@ const AppRouter: React.FC = () => {
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/documentation" element={<Documentation />} />
             <Route path="/security" element={<Security />} />
-            <Route path="/invitations" element={<PendingInvitations />} />
-            
-            {/* Catch all route - redirect to home */}
-            <Route path="*" element={<MainApp />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Router>
       </NotificationProvider>

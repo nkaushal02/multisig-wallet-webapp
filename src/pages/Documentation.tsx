@@ -14,7 +14,7 @@ export default function Documentation() {
         return () => clearInterval(interval);
     }, []);
     return (
-        <div className="min-h-screen bg-fixed bg-gradient-to-br from-slate-900 via-green-900 to-slate-900">
+        <div className="min-h-screen bg-fixed bg-gradient-to-br via-green-900 to-slate-900">
             {/* @ts-ignore */}
             <Header currentPage="documentation" onConnectWallet={(typeof window !== 'undefined' && window.mainAppProps && window.mainAppProps.onConnectWallet) || undefined} />
 

@@ -230,7 +230,7 @@ export const WalletCreationProgressModal = ({
 
   return (
     <Modal isOpen={isOpen} onClose={stage === 'success' || stage === 'error' ? onClose : undefined}>
-      <div className="bg-slate-800 rounded-2xl p-4 sm:p-6 lg:p-8 max-w-xs sm:max-w-md lg:max-w-lg w-full mx-4 border border-[rgba(67,170,11,0.3)] relative overflow-hidden">
+      <div className="bg-slate-800 rounded-2xl p-4 sm:p-6 lg:p-8 max-w-xs sm:max-w-md lg:max-w-lg w-full mx-4 border border-[rgba(0,255,163,0.3)] relative overflow-hidden">
         {renderContent()}
       </div>
     </Modal>

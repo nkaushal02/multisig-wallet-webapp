@@ -13,19 +13,27 @@
   }
 }
 
+
 .App-header {
-  background-color: #282c34;
+  background: linear-gradient(135deg, #0a0d12 0%, #10151c 100%);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   font-size: calc(10px + 2vmin);
-  color: white;
+  color: #f3f6fa;
 }
 
+
 .App-link {
-  color: #61dafb;
+  color: #00ffa3;
+  text-decoration: underline;
+  transition: color 0.2s;
+}
+
+.App-link:hover {
+  color: #00d68f;
 }
 
 @keyframes App-logo-spin {

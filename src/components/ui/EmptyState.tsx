@@ -24,7 +24,7 @@ export const EmptyState = ({
       {action && (
         <button
           onClick={action}
-          className="px-4 py-2 sm:px-6 sm:py-3 bg-gradient-to-r from-[#43AA0B] to-[#2E7D06] text-white font-semibold rounded-xl hover:shadow-lg transition-all duration-300 text-base sm:text-lg"
+          className="px-4 py-2 sm:px-6 sm:py-3 bg-gradient-to-r from-[#00ffa3] to-[#00d68f] text-black rounded-xl hover:shadow-lg transition-all duration-300 text-base sm:text-lg"
         >
           {actionLabel}
         </button>

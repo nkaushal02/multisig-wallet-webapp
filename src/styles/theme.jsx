@@ -1,12 +1,12 @@
 export const theme = {
   colors: {
     primary: {
-      main: '#43AA0B',
-      hover: '#378F09',
-      light: '#8FD460',
-      dark: '#2E7D07',
-      background: 'rgba(67, 170, 11, 0.2)',
-      border: 'rgba(67, 170, 11, 0.3)',
+      main: '#00ffa3',
+      hover: '#00d68f',
+      light: '#b2bac6',
+      dark: '#0a0d12',
+      background: 'rgba(0,255,163,0.08)',
+      border: 'rgba(0,255,163,0.3)',
     },
     secondary: {
       purple: '#8B5CF6',
@@ -16,48 +16,45 @@ export const theme = {
       yellow: '#EAB308',
     },
     background: {
-      primary: 'from-slate-900 via-green-900 to-slate-900',
-      card: 'bg-slate-800/50',
-      modal: 'bg-slate-800',
-      input: 'bg-slate-700',
+      primary: 'linear-gradient(135deg, #0a0d12 0%, #10151c 100%)',
+      card: 'rgba(16,21,28,0.85)',
+      modal: '#10151c',
+      input: '#23272f',
     },
     text: {
-      primary: 'text-white',
-      secondary: 'text-gray-400',
-      muted: 'text-gray-500',
+      primary: '#f3f6fa',
+      secondary: '#b2bac6',
+      muted: '#7e8a9a',
     },
     border: {
-      primary: 'border-slate-700',
-      secondary: 'border-slate-600',
-      input: 'border-slate-600',
+      primary: '#23272f',
+      secondary: '#1a1d22',
+      input: '#23272f',
     }
   },
-  
   components: {
     button: {
       primary: `
-        text-white rounded-lg transition font-medium
-        bg-[#43AA0B] hover:bg-[#378F09]
+        text-[#0a0d12] rounded-lg transition
+        bg-gradient-to-r from-[#00ffa3] to-[#00d68f] hover:from-[#00d68f] hover:to-[#00ffa3]
       `,
       secondary: `
-        bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition
+        bg-transparent border border-[#00ffa3] text-[#e0e6ed] rounded-lg transition
+        hover:bg-[#00ffa3]/10
       `,
       danger: `
         bg-red-600 hover:bg-red-700 text-white rounded-lg transition
       `
     },
-    
     card: `
-      bg-slate-800/50 p-6 rounded-xl border border-slate-700
+      bg-[rgba(16,21,28,0.85)] p-6 rounded-xl border border-[#23272f]
     `,
-    
     modal: `
       fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50
     `,
-    
     input: `
-      w-full px-4 py-3 bg-slate-700 border border-slate-600 rounded-lg 
-      text-white focus:outline-none focus:border-[#43AA0B]
+      w-full px-4 py-3 bg-[#23272f] border border-[#23272f] rounded-lg 
+      text-[#f3f6fa] focus:outline-none focus:border-[#00ffa3]
     `
   }
 };

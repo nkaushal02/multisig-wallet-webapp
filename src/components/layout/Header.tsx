@@ -6,7 +6,6 @@ import { Button } from '../ui';
 import { NetworkSelector } from '../ui/NetworkSelector';
 import { WalletIcon } from '../ui/WalletIcon';
 import { formatAddress, copyToClipboard } from '../../utils/helpers';
-import { useWalletConnection } from '../../hooks/useWalletConnection';
 import { useNotification } from '../ui/NotificationProvider';
 
 interface HeaderProps {
@@ -30,15 +29,12 @@ export const Header: React.FC<HeaderProps> = ({
   walletConnected,
   selectedWalletType,
   connectedAddress,
-  refreshHeader,
   onNavigate,
   onNetworkChange,
   onConnectWallet,
   onDisconnectWallet,
   onSuccess,
-  onError,
-  currentPage = null
-}) => {
+  onError}) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
   // Use props directly for wallet state
@@ -182,16 +178,10 @@ export const Header: React.FC<HeaderProps> = ({
     } else {
       // Use react-router navigation to keep SPA behavior
       try {
-        if (page === 'home') navigate('/');
-        else navigate(`/${page}`);
+        navigate(`/${page}`);
         return;
       } catch (e) {
-        // fallback to full-page navigation if navigate throws for any reason
-        if (page === 'home') {
-          window.location.href = '/';
-        } else {
-          window.location.href = `/${page}`;
-        }
+        window.location.href = `/${page}`;
       }
     }
     closeMobileMenu();
@@ -274,7 +264,6 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick={handleConnectWallet}
                 className="flex items-center space-x-2"
               >
-                <Shield className="w-5 h-5" />
                 <span>Connect Wallet</span>
               </Button>
             )}

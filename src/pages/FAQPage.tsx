@@ -5,7 +5,7 @@ import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 
 const FAQItem = ({ question, answer, isOpen, onClick }) => (
-  <Card className="cursor-pointer transition-all hover:border-[rgba(67,170,11,0.5)]">
+  <Card className="cursor-pointer transition-all hover:border-[rgba(0,255,163,0.5)]">
     <div onClick={onClick} className="flex items-center justify-between">
       <h3 className="text-lg font-semibold text-white pr-4">{question}</h3>
       {isOpen ? (
@@ -81,7 +81,7 @@ export const FAQPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-green-900 to-slate-900">
+    <div className="min-h-screen bg-gradient-to-br via-green-900 to-slate-900">
   {/* @ts-ignore */}
   <Header currentPage="faq" onConnectWallet={(typeof window !== 'undefined' && window.mainAppProps && window.mainAppProps.onConnectWallet) || undefined} />
 

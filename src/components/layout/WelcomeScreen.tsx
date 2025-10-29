@@ -1,56 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
-import {
-  Shield,
-  Zap,
-  Clock,
-  Users,
-  Lock,
-  Repeat,
-  BarChart3,
-  CheckCircle,
-  ArrowRight,
-  Building2,
-  DollarSign,
-  Globe,
-  Heart,
-  TrendingUp,
-  Gamepad2
-} from 'lucide-react';
-import { Button } from '../ui';
-import { Card } from '../ui';
-
-const FeatureCard = ({ icon: Icon, title, description, details }) => (
-  <Card className="h-full text-center p-3 sm:p-4 hover:border-[#43AA0B]/50 transition-all duration-300 hover:transform hover:scale-[1.02] bg-slate-800/40 backdrop-blur-sm">
-    <div className="mb-2">
-      <div className="w-10 h-10 sm:w-12 sm:h-12 bg-[#43AA0B]/20 rounded-lg flex items-center justify-center mx-auto mb-2">
-        <Icon className="w-5 h-5 sm:w-6 sm:h-6 text-[#43AA0B]" />
-      </div>
-    </div>
-    <h3 className="text-base sm:text-lg font-bold text-white mb-1">{title}</h3>
-    <p className="text-gray-400 mb-3 text-sm leading-relaxed">{description}</p>
-    <ul className="text-xs sm:text-sm text-gray-300 space-y-1">
-      {details.map((detail, idx) => (
-        <li key={idx} className="flex items-center justify-center space-x-2">
-          <CheckCircle className="w-3 h-3 text-[#43AA0B] flex-shrink-0" />
-          <span className="text-center">{detail}</span>
-        </li>
-      ))}
-    </ul>
-  </Card>
-);
-
-const UseCaseCard = ({ icon: Icon, title, description }) => (
-  <Card className="p-3 sm:p-4 text-center hover:border-[#43AA0B]/50 transition-all duration-300 hover:transform hover:scale-[1.02] bg-slate-800/40 backdrop-blur-sm">
-    <div className="w-10 h-10 sm:w-12 sm:h-12 bg-[#43AA0B]/20 rounded-lg flex items-center justify-center mx-auto mb-3">
-      <Icon className="w-5 h-5 sm:w-6 sm:h-6 text-[#43AA0B]" />
-    </div>
-    <h3 className="text-base sm:text-lg font-bold text-white mb-1">{title}</h3>
-    <p className="text-gray-400 text-sm leading-relaxed">{description}</p>
-    <button className="text-[#43AA0B] hover:text-[#378F09] text-sm font-medium transition hover:underline">
-      Case Study →
-    </button>
-  </Card>
-);
+import { useState, useEffect, useRef } from 'react';
 
 export const WelcomeScreen = ({ onConnectWallet, onNavigate }) => {
   const [activeSecurityDemo, setActiveSecurityDemo] = useState(null);
@@ -135,392 +83,374 @@ export const WelcomeScreen = ({ onConnectWallet, onNavigate }) => {
     };
   }, []);
 
-  const features = [
-    {
-      icon: Lock,
-      title: "Multi-Sig Security",
-      description: "Enhanced security through multiple signature requirements.",
-      details: ["2-of-3, 3-of-5 or any combo", "Owner management system", "Transaction approval workflow", "Emergency cooling periods"]
-    },
-    {
-      icon: Zap,
-      title: "Instant Controls",
-      description: "Lightning-fast emergency controls and transaction management.",
-      details: ["Emergency pause by owner", "Instant TX cancellation", "Real-time notifications", "Mobile-first design"]
-    },
-    {
-      icon: DollarSign,
-      title: "Progressive Fees",
-      description: "Fair and transparent fee structure that scales with usage.",
-      details: ["0.2% - 0.5% TX fees", "Volume discounts", "No hidden costs", "Pay-per-use model"]
-    },
-    {
-      icon: Clock,
-      title: "Timelock Protection",
-      description: "Time-based security controls for high-value transactions.",
-      details: ["24h delay for large amounts", "Configurable time windows", "Scheduled transactions", "Cooling-off periods"]
-    },
-    {
-      icon: Repeat,
-      title: "Recurring Payments",
-      description: "Automated recurring payment management.",
-      details: ["Automated recurring payments", "Price-based triggers", "Flexible scheduling", "Team approvals required"]
-    },
-    {
-      icon: Users,
-      title: "Accept & Decline Invitations",
-      description: "Easily accept or decline wallet ownership invitations.",
-      details: [
-        "Accepting an invitation adds the wallet to your dashboard and grants you access as an owner.",
-        "Declining an invitation keeps your account secure and removes the pending invite.",
-        "You are always in control of which wallets you join."
-      ]
-    }
-  ];
-
-  const useCases = [
-    {
-      icon: Users,
-      title: "DAOs",
-      description: "Transparent treasury management with community oversight"
-    },
-    {
-      icon: Building2,
-      title: "Startups",
-      description: "Shared company treasury with founder checks and balances"
-    },
-    {
-      icon: Globe,
-      title: "Agencies",
-      description: "Client fund management with secure escrow"
-    },
-    {
-      icon: Heart,
-      title: "Families",
-      description: "Secure family wealth with multiple keyholders"
-    },
-    {
-      icon: TrendingUp,
-      title: "Investment Clubs",
-      description: "Pool funds with democratic decision-making"
-    },
-    {
-      icon: Gamepad2,
-      title: "Gaming Guilds",
-      description: "Shared treasury management for gaming communities"
-    }
-  ];
-
-  const securityFeatures = [
-    { id: 'limits', label: '🔐 Daily Limits', description: 'Configurable spending limits' },
-    { id: 'timelocks', label: '⏰ Timelocks', description: '24h delays for large transactions' },
-    { id: 'pause', label: '🛑 Emergency Pause', description: 'Instant transaction freezing' },
-    { id: 'confirmations', label: '🔄 Confirmations', description: 'Multi-party approvals' }
-  ];
-
   return (
-    <div className="space-y-4 sm:space-y-8">
+    <>
       {/* Hero Section */}
-      <section className="relative py-6 sm:py-20 px-4 overflow-hidden">
-        {/* Background element removed — using overlay/gradients for hero */}
-        {/* Stronger overlay for improved contrast */}
-        <div aria-hidden className="rv-hero-overlay" />
-        <div className="max-w-7xl mx-auto flex items-center min-h-[60vh] relative z-10">
-          <div className="max-w-3xl mx-auto text-center">
-            <div className="order-1">
-              <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-5xl xl:text-6xl font-bold text-white mb-4 leading-snug">
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#43AA0B] to-green-400">Ribbit Vault</span> - Enterprise
-                <span className="text-white"> MultiSig Platform</span>
-              </h1>
-
-              <p className="text-lg sm:text-xl text-gray-300 mb-2 font-medium">
-                Secure, Transparent, and Built for Collaboration
-              </p>
-
-              <p className="text-base sm:text-lg text-gray-400 mb-4 leading-relaxed max-w-2xl mx-auto lg:mx-0">
-                Ribbit Vault provides military-grade security for your team's crypto assets.
-                M-of-N signatures, daily limits, timelock protection, and complete
-                transparency—all in one secure platform.
-              </p>
-
-              <div className="flex flex-col sm:flex-row gap-3 mb-4 justify-center">
-                <Button
-                  onClick={onConnectWallet}
-                  className="px-8 py-4 bg-gradient-to-r from-[#43AA0B] to-green-600 hover:from-[#378F09] hover:to-green-700 text-white rounded-xl font-bold transition transform hover:scale-105 shadow-lg shadow-[#43AA0B]/25"
-                >
-                  Start with Ribbit Vault
-                </Button>
-                <Button
-                  onClick={() => onNavigate && onNavigate('features')}
-                  variant="secondary"
-                  className="px-6 py-3 rounded-lg"
-                >
-                  Learn More
-                </Button>
-              </div>
-
-              <div className="flex flex-col sm:flex-row items-center justify-center space-y-2 sm:space-y-0 sm:space-x-8 text-sm text-gray-400">
-                <span className="flex items-center space-x-2">
-                  <CheckCircle className="w-4 h-4 text-[#43AA0B]" />
-                  <span>Setup in 2 minutes</span>
-                </span>
-              </div>
-            </div>
-
-            {/* Right demo column removed per redesign - hero now takes full width */}
-          </div>
-          {/* Decorative futuristic shapes (desktop only) */}
-          <div aria-hidden className="pointer-events-none hidden md:block">
-            <div ref={shape1Ref} className="absolute -top-20 -right-10 w-64 h-64 rounded-full bg-gradient-to-r from-[#43AA0B]/30 to-[#06b6d4]/10 blur-xl opacity-60 animate-pulse will-change-transform" />
-            <div ref={shape2Ref} className="absolute -bottom-12 left-6 w-56 h-28 rounded-xl bg-gradient-to-r from-sky-400/10 to-indigo-500/10 blur-lg opacity-50 transform rotate-6 animate-bounce will-change-transform" />
-          </div>
+      <section className="hero">
+        <div className="hero-background"></div>
+        
+        {/* Animated Grid Overlay */}
+        <div className="hero-grid"></div>
+        
+        {/* Floating Particles */}
+        <div className="hero-particles">
+          <div className="particle particle-1"></div>
+          <div className="particle particle-2"></div>
+          <div className="particle particle-3"></div>
+          <div className="particle particle-4"></div>
+          <div className="particle particle-5"></div>
+          <div className="particle particle-6"></div>
         </div>
-      </section>
-
-      {/* Key Features Grid */}
-      <section className="py-6 sm:py-20 px-4 bg-gradient-to-br from-slate-900/50 to-black/50 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center py-4 sm:py-6">
-            <div className="inline-flex items-center space-x-2 bg-[#43AA0B]/20 text-[#43AA0B] px-4 py-2 rounded-full text-sm font-medium mb-2">
-              <Zap className="w-4 h-4" />
-              <span>Key Features</span>
-            </div>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-3">
-              Why Teams Choose
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#43AA0B] to-green-400"> Ribbit Vault</span>
-            </h2>
-            <p className="text-lg text-gray-400 max-w-3xl mx-auto">
-              Built for modern teams who need enterprise-grade security without sacrificing usability
+        
+        {/* Animated Lines */}
+        <div className="hero-lines">
+          <div className="line line-1"></div>
+          <div className="line line-2"></div>
+          <div className="line line-3"></div>
+        </div>
+        
+        {/* Scroll Indicator */}
+        <div className="scroll-indicator">
+          <div className="scroll-line"></div>
+          <span>Scroll to explore</span>
+        </div>
+        
+        <div className="container">
+          <div className="hero-content">
+            <p className="hero-label">Meet Ribbit Vault</p>
+            <h1 className="hero-title">
+              Vault smart accounts to<br />
+              own your <span className="highlight">digital future.</span>
+            </h1>
+            <p className="hero-subtitle">
+              Ribbit Vault brings multi-signature safety and AutoFi yield to DAOs, startups,<br />
+              and institutions.
             </p>
-          </div>
-
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-4">
-            {features.map((feature, idx) => (
-              <FeatureCard key={idx} {...feature} />
-            ))}
-          </div>
-
-          <div className="text-center py-6 sm:py-8">
-            <button
-              onClick={() => onNavigate && onNavigate('features')}
-              className="inline-flex items-center space-x-2 text-[#43AA0B] hover:text-[#378F09] font-medium transition hover:underline text-lg"
-            >
-              <span>View All Features</span>
-              <ArrowRight className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works */}
-      <section className="py-6 sm:py-20 px-4 bg-gradient-to-b from-transparent to-black/30">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-4 sm:mb-6">
-            <div className="inline-flex items-center space-x-2 bg-[#43AA0B]/20 text-[#43AA0B] px-4 py-2 rounded-full text-sm font-medium mb-2">
-              <Clock className="w-4 h-4" />
-              <span>Simple Process</span>
-            </div>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-3">
-              Get Started in
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#43AA0B] to-green-400"> 3 Simple Steps</span>
-            </h2>
-            <p className="text-lg text-gray-400 max-w-2xl mx-auto">
-              From wallet connection to full team management in under 2 minutes
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-4 lg:gap-6">
-            <div className="text-center relative">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-[#43AA0B]/30 to-[#43AA0B]/10 rounded-xl flex items-center justify-center mx-auto mb-4 border border-[#43AA0B]/30 shadow-lg shadow-[#43AA0B]/20">
-                <span className="text-xl sm:text-2xl font-bold text-[#43AA0B]">1</span>
-              </div>
-              <div className="hidden md:block absolute top-8 -right-6 text-[#43AA0B]/30">
-                <ArrowRight className="w-6 h-6" />
-              </div>
-              <h3 className="text-lg sm:text-xl font-bold text-white mb-3">Connect Wallet</h3>
-              <p className="text-gray-400 text-sm sm:text-base leading-relaxed">Link your existing wallet in seconds. Compatible with all major wallets.</p>
-            </div>
-
-            <div className="text-center relative">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-[#43AA0B]/30 to-[#43AA0B]/10 rounded-xl flex items-center justify-center mx-auto mb-4 border border-[#43AA0B]/30 shadow-lg shadow-[#43AA0B]/20">
-                <span className="text-xl sm:text-2xl font-bold text-[#43AA0B]">2</span>
-              </div>
-              <div className="hidden md:block absolute top-8 -right-6 text-[#43AA0B]/30">
-                <ArrowRight className="w-6 h-6" />
-              </div>
-              <h3 className="text-lg sm:text-xl font-bold text-white mb-3">Configure Settings</h3>
-              <p className="text-gray-400 text-sm sm:text-base leading-relaxed">Add team members, set signature thresholds, and configure daily spending limits.</p>
-            </div>
-
-            <div className="text-center">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-[#43AA0B]/30 to-[#43AA0B]/10 rounded-xl flex items-center justify-center mx-auto mb-4 border border-[#43AA0B]/30 shadow-lg shadow-[#43AA0B]/20">
-                <span className="text-xl sm:text-2xl font-bold text-[#43AA0B]">3</span>
-              </div>
-              <h3 className="text-lg sm:text-xl font-bold text-white mb-3">Start Managing</h3>
-              <p className="text-gray-400 text-sm sm:text-base leading-relaxed">Submit transactions, collect approvals, and execute with full transparency.</p>
-            </div>
-          </div>
-
-          <div className="text-center mt-6 sm:mt-8">
-            <div className="bg-slate-800/50 backdrop-blur-sm rounded-xl p-3 sm:p-4 inline-block border border-white/10 mb-4">
-              <p className="text-gray-300 mb-1 font-medium">⚡ Average setup time</p>
-              <p className="text-2xl sm:text-3xl font-bold text-[#43AA0B]">2 minutes</p>
-            </div>
-            <div className="block">
-              <Button
-                onClick={onConnectWallet}
-                className="px-10 py-4 bg-gradient-to-r from-[#43AA0B] to-green-600 hover:from-[#378F09] hover:to-green-700 text-white rounded-xl font-bold transition transform hover:scale-105 shadow-lg shadow-[#43AA0B]/25 text-lg"
-              >
-                Start Now
-              </Button>
+            <div className="hero-buttons">
+              <button className="btn-primary" onClick={onConnectWallet}>Launch App</button>
+              <button className="btn-secondary" onClick={() => onNavigate && onNavigate('features')}>Learn More</button>
             </div>
           </div>
         </div>
       </section>
-
-      {/* Security Showcase */}
-      <section className="py-6 sm:py-20 px-4">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-4 sm:mb-6">
-            <div className="inline-flex items-center space-x-2 bg-[#43AA0B]/20 text-[#43AA0B] px-4 py-2 rounded-full text-sm font-medium mb-2">
-              <Shield className="w-4 h-4" />
-              <span>Enterprise Security</span>
+      <section className="features">
+      <div className="container">
+        <div className="section-header">
+          <h2>Shared control.<br />Uncompromised security.</h2>
+          <p>Vault is a next-gen smart account system built to give you full control without any compromises.</p>
+        </div>
+        <div className="feature-grid">
+          <div className="feature-card">
+            <div className="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
             </div>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-3">
-              🛡️ Security That Exceeds
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#43AA0B] to-green-400"> Industry Standards</span>
-            </h2>
-            <p className="text-lg text-gray-400 max-w-3xl mx-auto">
-              Military-grade protection with user-friendly controls designed for modern teams
-            </p>
+            <h3>Multi-sig approvals</h3>
+            <p>Enhanced security through multiple signature requirements.</p>
           </div>
+          <div className="feature-card">
+            <div className="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" strokeWidth="2"/>
+                <path d="M7 11V7a5 5 0 0110 0v4" strokeWidth="2"/>
+              </svg>
+            </div>
+            <h3>Smart Daily Spending Limits</h3>
+            <p>Lightning-fast emergency controls and transaction management.</p>
+          </div>
+          <div className="feature-card">
+            <div className="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" strokeWidth="2"/>
+              </svg>
+            </div>
+            <h3>Role-based permissions</h3>
+            <p>Easily accept or decline wallet ownership invitations.</p>
+          </div>
+          <div className="feature-card">
+            <div className="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" strokeWidth="2"/>
+              </svg>
+            </div>
+            <h3>Transparent activity logs</h3>
+            <p>Transparent and accountable org framework.</p>
+          </div>
+          <div className="feature-card">
+            <div className="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" strokeWidth="2"/>
+              </svg>
+            </div>
+            <h3>Timelock Protection</h3>
+            <p>Time-based security controls for high-value transactions.</p>
+          </div>
+          <div className="feature-card">
+            <div className="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" strokeWidth="2"/>
+              </svg>
+            </div>
+            <h3>Ribbit Wallet & Web access</h3>
+            <p>Lightning-fast emergency controls and transaction management.</p>
+          </div>
+        </div>
+      </div>
+    </section>
 
-          <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-            <div>
-              <h3 className="text-2xl sm:text-3xl font-bold text-white mb-8">Interactive Security Demo</h3>
-              <p className="text-gray-400 mb-8 text-lg">Click to see security features in action:</p>
-
-              <div className="space-y-4">
-                {securityFeatures.map((feature) => (
-                  <button
-                    key={feature.id}
-                    onClick={() => setActiveSecurityDemo(feature.id)}
-                    className={`w-full text-left p-6 rounded-xl border transition-all duration-300 hover:transform hover:scale-[1.02] ${activeSecurityDemo === feature.id
-                        ? 'bg-gradient-to-r from-[#43AA0B]/20 to-green-500/10 border-[#43AA0B] shadow-lg shadow-[#43AA0B]/25'
-                        : 'bg-slate-800/50 backdrop-blur-sm border-slate-700/50 hover:border-[#43AA0B]/50'
-                      }`}
-                  >
-                    <div className="font-semibold text-white text-lg mb-2">{feature.label}</div>
-                    <div className="text-gray-400">{feature.description}</div>
-                  </button>
-                ))}
+    {/* Treasuries Section */}
+    <section className="treasuries">
+      <div className="treasuries-background"></div>
+      
+      {/* Animated Glow Orbs */}
+      <div className="treasuries-orbs">
+        <div className="orb orb-1"></div>
+        <div className="orb orb-2"></div>
+        <div className="orb orb-3"></div>
+      </div>
+      
+      {/* Floating Lines */}
+      <div className="treasuries-lines">
+        <div className="t-line t-line-1"></div>
+        <div className="t-line t-line-2"></div>
+      </div>
+      
+      <div className="container">
+        <div className="treasuries-content">
+          <div className="treasuries-text">
+            <h2>Treasuries are the new<br />bank accounts.</h2>
+            <p>Ribbit Vault gives every organization a way to govern capital collectively, without sacrificing security or liquidity.</p>
+            <blockquote>
+              <span className="quote-icon">💬</span>
+              "If wallets are the new banks, Vaults are the new boardrooms."
+            </blockquote>
+          </div>
+          <div className="treasuries-visual">
+            {/* 3D Rotating Ring */}
+            <div className="vault-ring"></div>
+            
+            {/* Vault Image with glow */}
+            <div className="vault-container">
+              <img src="/home/real-vault.png" alt="Vault" className="vault-image" />
+              <div className="vault-glow"></div>
+            </div>
+            
+            {/* Orbiting Elements */}
+            <div className="orbit-container">
+              <div className="orbit-item orbit-item-1">
+                <svg viewBox="0 0 24 24" fill="currentColor" className="orbit-icon">
+                  <path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                </svg>
               </div>
-
-              <div className="mt-8 p-6 bg-slate-800/50 backdrop-blur-sm rounded-xl border border-white/10">
-                <p className="text-gray-300 text-center font-medium">
-                  🔒 See how it protects your assets in real-time
-                </p>
+              <div className="orbit-item orbit-item-2">
+                <svg viewBox="0 0 24 24" fill="currentColor" className="orbit-icon">
+                  <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+              </div>
+              <div className="orbit-item orbit-item-3">
+                <svg viewBox="0 0 24 24" fill="currentColor" className="orbit-icon">
+                  <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                </svg>
               </div>
             </div>
-
-            <div>
-              <h3 className="text-2xl sm:text-3xl font-bold text-white mb-8">🔒 5 Layers of Security</h3>
-              <div className="space-y-6">
-                <div className="flex items-start space-x-4 p-4 bg-slate-800/30 backdrop-blur-sm rounded-xl border border-white/10 hover:border-[#43AA0B]/30 transition-all">
-                  <div className="w-8 h-8 bg-[#43AA0B]/20 rounded-lg flex items-center justify-center flex-shrink-0 mt-1">
-                    <CheckCircle className="w-5 h-5 text-[#43AA0B]" />
-                  </div>
-                  <div>
-                    <div className="text-white font-semibold text-lg mb-1">Multi-Signature Access Control</div>
-                    <div className="text-gray-400">M-of-N signature requirements with customizable thresholds</div>
-                  </div>
-                </div>
-
-                <div className="flex items-start space-x-4 p-4 bg-slate-800/30 backdrop-blur-sm rounded-xl border border-white/10 hover:border-[#43AA0B]/30 transition-all">
-                  <div className="w-8 h-8 bg-[#43AA0B]/20 rounded-lg flex items-center justify-center flex-shrink-0 mt-1">
-                    <CheckCircle className="w-5 h-5 text-[#43AA0B]" />
-                  </div>
-                  <div>
-                    <div className="text-white font-semibold text-lg mb-1">Financial Controls</div>
-                    <div className="text-gray-400">Daily spending limits with automatic cooling periods</div>
-                  </div>
-                </div>
-
-                <div className="flex items-start space-x-4 p-4 bg-slate-800/30 backdrop-blur-sm rounded-xl border border-white/10 hover:border-[#43AA0B]/30 transition-all">
-                  <div className="w-8 h-8 bg-[#43AA0B]/20 rounded-lg flex items-center justify-center flex-shrink-0 mt-1">
-                    <CheckCircle className="w-5 h-5 text-[#43AA0B]" />
-                  </div>
-                  <div>
-                    <div className="text-white font-semibold text-lg mb-1">Time-Based Security</div>
-                    <div className="text-gray-400">24-hour timelocks for large transactions</div>
-                  </div>
-                </div>
-
-                <div className="flex items-start space-x-4 p-4 bg-slate-800/30 backdrop-blur-sm rounded-xl border border-white/10 hover:border-[#43AA0B]/30 transition-all">
-                  <div className="w-8 h-8 bg-[#43AA0B]/20 rounded-lg flex items-center justify-center flex-shrink-0 mt-1">
-                    <CheckCircle className="w-5 h-5 text-[#43AA0B]" />
-                  </div>
-                  <div>
-                    <div className="text-white font-semibold text-lg mb-1">Emergency Controls</div>
-                    <div className="text-gray-400">Instant pause and transaction cancellation</div>
-                  </div>
-                </div>
-
-                <div className="flex items-start space-x-4 p-4 bg-slate-800/30 backdrop-blur-sm rounded-xl border border-white/10 hover:border-[#43AA0B]/30 transition-all">
-                  <div className="w-8 h-8 bg-[#43AA0B]/20 rounded-lg flex items-center justify-center flex-shrink-0 mt-1">
-                    <CheckCircle className="w-5 h-5 text-[#43AA0B]" />
-                  </div>
-                  <div>
-                    <div className="text-white font-semibold text-lg mb-1">Complete Audit Trail</div>
-                    <div className="text-gray-400">Comprehensive event logging and reporting</div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-8 p-6 bg-gradient-to-r from-yellow-500/10 to-orange-500/10 backdrop-blur-sm rounded-xl border border-yellow-500/30">
-                <div className="flex items-center space-x-3">
-                  <div className="text-2xl">🏆</div>
-                  <div>
-                    <p className="text-yellow-400 font-semibold">Security Certified</p>
-                    <p className="text-gray-300 text-sm">Audited by leading security firms • $1M Bug Bounty Program</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-8">
-                <button className="text-[#43AA0B] hover:text-[#378F09] font-semibold transition hover:underline text-lg">
-                  Read Security Whitepaper →
-                </button>
-              </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    {/* Process Section */}
+      <section className="process">
+        <div className="container">
+          <h2>We made it easier</h2>
+          <p className="section-subtitle">From wallet connection to full team management in under 2 minutes</p>
+          <div className="process-grid-large">
+            <div className="process-card-large">
+              <div className="process-number">1</div>
+              <h3>Connect your wallet</h3>
+              <p>Link your wallet anywhere. It works with all major wallets.</p>
+            </div>
+            <div className="process-card-large">
+                <img src="/home/wallet-selection.png" alt="Wallet Selection" className="wallet-selection-image" />
+            </div>
+          </div>
+          <div className="process-grid">
+            <div className="process-card">
+              <div className="process-number">2</div>
+              <h3>Set up your vault</h3>
+              <p>Add wallet signers, and define approval quorum and define spending limits.</p>
+            </div>
+            <div className="process-card">
+              <div className="process-number">3</div>
+              <h3>Deposit & Manage Assets</h3>
+              <p>Send tokens and NFTs to choose governance NFT, Deposit governance NFT to vote.</p>
+            </div>
+            <div className="process-card">
+              <div className="process-number">4</div>
+              <h3>Automate & Track</h3>
+              <p>Turn your finance team into power users with real-time transaction monitoring and insights.</p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Use Cases */}
-      <section className="py-6 sm:py-20 px-4 bg-gradient-to-br from-black/30 to-slate-900/30 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-4 sm:mb-6">
-            <div className="inline-flex items-center space-x-2 bg-[#43AA0B]/20 text-[#43AA0B] px-4 py-2 rounded-full text-sm font-medium mb-2">
-              <Users className="w-4 h-4" />
-              <span>Use Cases</span>
+      {/* Chains Section */}
+      <section className="chains">
+        <div className="container">
+          <h2>Our supported chains <span className="chain-icon">🔗</span></h2>
+          <div className="chain-grid">
+            {/* SUPRA */}
+            <div className="chain-card">
+              <img src="/home/supra.png" alt="SUPRA" />
+              <p>World's highest-performing, fully<br />vertically integrated L1 blockchain</p>
             </div>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-2">
-              Perfect For
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#43AA0B] to-green-400"> Every Team</span>
-            </h2>
-            <p className="text-lg text-gray-400 max-w-2xl mx-auto">
-              From startups to enterprises, secure your organization's digital assets
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-4">
-            {useCases.map((useCase, idx) => (
-              <UseCaseCard key={idx} {...useCase} />
-            ))}
+            {/* Ethereum */}
+            <div className="chain-card">
+              <span className="coming-soon-badge">Coming Soon</span>
+              <img src="/home/ethereum.png" alt="Ethereum"/>
+              <p>Decentralized blockchain with smart<br />contract functionality</p>
+            </div>
+            {/* Solana (Coming Soon) */}
+            <div className="chain-card" style={{ position: 'relative' }}>
+              <span className="coming-soon-badge">Coming Soon</span>
+              <img src="/home/solana.png" alt="Solana" />
+              <p>Public blockchain platform that uses a<br />proof-of-stake consensus mechanism</p>
+            </div>
           </div>
         </div>
       </section>
-    </div>
+
+      {/* Use Cases Section */}
+      <section className="use-cases">
+        <div className="container">
+          <h2>A vault for everyone.</h2>
+          <p className="section-subtitle">From startups to enterprises, secure your organization's digital assets</p>
+          <div className="use-case-grid">
+            <div className="use-case-card">
+              <div className="use-case-icon">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+                </svg>
+              </div>
+              <h3>DAOs</h3>
+              <p>Transparent treasury management with community oversight.</p>
+            </div>
+            <div className="use-case-card">
+              <div className="use-case-icon">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                </svg>
+              </div>
+              <h3>Startups</h3>
+              <p>Shared company treasury with founder and CFO checks and balances.</p>
+            </div>
+            <div className="use-case-card">
+              <div className="use-case-icon">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                </svg>
+              </div>
+              <h3>Agencies</h3>
+              <p>Client fund management with secure escrow and rule-based fund releases.</p>
+            </div>
+            <div className="use-case-card">
+              <div className="use-case-icon">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+              </div>
+              <h3>Investor Syndicates</h3>
+              <p>Transparent pooling and management for group investments.</p>
+            </div>
+            <div className="use-case-card">
+              <div className="use-case-icon">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+                </svg>
+              </div>
+              <h3>Community Funds</h3>
+              <p>Track disbursements and spending transparently.</p>
+            </div>
+            <div className="use-case-card">
+              <div className="use-case-icon">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+                </svg>
+              </div>
+              <h3>Families</h3>
+              <p>Securely manage and grow family wealth with multiple keyholders.</p>
+            </div>
+            <div className="use-case-card">
+              <div className="use-case-icon">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                </svg>
+              </div>
+              <h3>Investment Clubs</h3>
+              <p>Pool funds and make decisions democratically with full transparency.</p>
+            </div>
+            <div className="use-case-card">
+              <div className="use-case-icon">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/>
+                  <path d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/>
+                </svg>
+              </div>
+              <h3>Gaming Guilds</h3>
+              <p>Shared treasury management for gaming communities.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Ecosystem Section */}
+      <section className="ecosystem">
+        <div className="container">
+          <div className="ecosystem-visual">
+            <svg viewBox="0 0 400 400" className="circle-graphic">
+              <defs>
+                <radialGradient id="circleGradient" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="rgba(0, 255, 163, 0.1)" />
+                  <stop offset="100%" stopColor="rgba(0, 255, 163, 0)" />
+                </radialGradient>
+              </defs>
+              
+              {/* Outer rings */}
+              <circle cx="200" cy="200" r="180" fill="none" stroke="rgba(255, 255, 255, 0.05)" strokeWidth="1" />
+              <circle cx="200" cy="200" r="150" fill="none" stroke="rgba(255, 255, 255, 0.08)" strokeWidth="1" />
+              <circle cx="200" cy="200" r="120" fill="none" stroke="rgba(255, 255, 255, 0.1)" strokeWidth="1" />
+              
+              {/* Center circle with gradient */}
+              <circle cx="200" cy="200" r="90" fill="url(#circleGradient)" />
+              <circle cx="200" cy="200" r="90" fill="none" stroke="rgba(0, 255, 163, 0.2)" strokeWidth="2" />
+              
+              {/* Inner core */}
+              <circle cx="200" cy="200" r="30" fill="none" stroke="rgba(0, 255, 163, 0.3)" strokeWidth="1.5" />
+              <circle cx="200" cy="200" r="15" fill="rgba(0, 255, 163, 0.1)" stroke="rgba(0, 255, 163, 0.4)" strokeWidth="1" />
+              
+              {/* Radiating lines */}
+              <line x1="200" y1="20" x2="200" y2="110" stroke="rgba(255, 255, 255, 0.08)" strokeWidth="1" />
+              <line x1="200" y1="290" x2="200" y2="380" stroke="rgba(255, 255, 255, 0.08)" strokeWidth="1" />
+              <line x1="20" y1="200" x2="110" y2="200" stroke="rgba(255, 255, 255, 0.08)" strokeWidth="1" />
+              <line x1="290" y1="200" x2="380" y2="200" stroke="rgba(255, 255, 255, 0.08)" strokeWidth="1" />
+              
+              {/* Diagonal lines */}
+              <line x1="70" y1="70" x2="130" y2="130" stroke="rgba(255, 255, 255, 0.06)" strokeWidth="1" />
+              <line x1="330" y1="330" x2="270" y2="270" stroke="rgba(255, 255, 255, 0.06)" strokeWidth="1" />
+              <line x1="330" y1="70" x2="270" y2="130" stroke="rgba(255, 255, 255, 0.06)" strokeWidth="1" />
+              <line x1="70" y1="330" x2="130" y2="270" stroke="rgba(255, 255, 255, 0.06)" strokeWidth="1" />
+              
+              {/* Small accent dots */}
+              <circle cx="200" cy="20" r="3" fill="rgba(0, 255, 163, 0.3)" />
+              <circle cx="200" cy="380" r="3" fill="rgba(0, 255, 163, 0.3)" />
+              <circle cx="20" cy="200" r="3" fill="rgba(0, 255, 163, 0.3)" />
+              <circle cx="380" cy="200" r="3" fill="rgba(0, 255, 163, 0.3)" />
+            </svg>
+          </div>
+          <h2>One ecosystem. Endless utility.</h2>
+          <p className="ecosystem-description">Your Vault connects to Ribbit Wallet for instant transfers, SNS tagging signers and AI-powered portfolio insights via Ribbit's Finance Agent.</p>
+          <button className="btn-primary" onClick={onConnectWallet}>Connect Wallet</button>
+        </div>
+    </section>
+    </>
   );
 };

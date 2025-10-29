@@ -1,6 +1,4 @@
 import React from 'react';
-import { Twitter, Mail } from 'lucide-react';
-
 interface FooterProps {
   onNavigate?: (page: string) => void;
 }
@@ -9,94 +7,47 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="bg-black/30 backdrop-blur-lg border-t border-white/10 mt-auto hidden sm:block">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-          {/* Brand */}
-          <div className="col-span-1 md:col-span-1">
-            <div className="flex items-center space-x-3 mb-4">
-              <span className="text-xl font-bold text-white">Ribbit Vault</span>
+    <footer className="footer">
+        {/* Animated background gradient */}
+        <div className="footer-gradient"></div>
+        
+        <div className="container">
+          <div className="footer-content">
+            {/* Brand Section */}
+            <div className="footer-section footer-brand">
+              <div className="footer-logo">
+                <img src="/RibbotVault-Logo.png" alt="Ribbit Vault Logo" />
+              </div>
+              <p className="footer-tagline">Secure Together. Grow Together.</p>
+              <p className="footer-description">Join the new wave of on-chain institutions building on Supra</p>
             </div>
-            <p className="text-gray-400 text-sm">
-              Secure collaborative cryptocurrency management on the Supra blockchain.
-            </p>
-          </div>
 
-          {/* Product */}
-          <div>
-            <h3 className="text-white font-semibold mb-4">Product</h3>
-            <ul className="space-y-2 text-sm">
-              <li>
-                <a
-                  href="/features"
-                  className="text-gray-400 hover:text-white transition"
-                >
-                  Features
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/faq"
-                  className="text-gray-400 hover:text-white transition"
-                >
-                  FAQ
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          {/* Support */}
-          <div>
-            <h3 className="text-white font-semibold mb-4">Support</h3>
-            <ul className="space-y-2 text-sm">
-              <li>
-                <a href="https://discord.com/invite/PQ96y6S9aS" className="text-gray-400 hover:text-white transition">
-                  Help Center
-                </a>
-              </li>
-              <li>
-                <a href="/security" className="text-gray-400 hover:text-white transition">
-                  Security
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          {/* Legal */}
-          <div>
-            <h3 className="text-white font-semibold mb-4">Legal</h3>
-            <ul className="space-y-2 text-sm">
-              <li>
-                <a href="/privacy" className="text-gray-400 hover:text-white transition">
-                  Privacy Policy
-                </a>
-              </li>
-              <li>
-                <a href="/terms" className="text-gray-400 hover:text-white transition">
-                  Terms of Service
-                </a>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <div className="border-t border-slate-700 mt-8 pt-8">
-          <div className="flex flex-col md:flex-row justify-between items-center">
-            <p className="text-gray-400 text-sm">
-              © {currentYear} Ribbit Nova Inc. All rights reserved.
-            </p>
+            {/* Navigation Sections */}
+            <div className="footer-section">
+              <h4>Company</h4>
+              <a href="/terms">Terms</a>
+              <a href="/privacy">Privacy Policy</a>
+            </div>
             
-            <div className="flex items-center space-x-4 mt-4 md:mt-0">
-              <a href="https://x.com/RibbitWallet" className="text-gray-400 hover:text-white transition" target='_blank'>
-                <Twitter className="w-5 h-5" />
-              </a>
-              <a href="mailto:support@ribbitwallet.com" className="text-gray-400 hover:text-white transition">
-                <Mail className="w-5 h-5" />
-              </a>
+            <div className="footer-section">
+              <h4>Support</h4>
+              <a href="/featues">featues</a>
+              <a href="/faq">Faq</a>
+            </div>
+            <div className="footer-section">
+              <h4>Resources</h4>
+              <a href="https://discord.com/invite/PQ96y6S9aS">Join Discord</a>
+              <a href="/security">Security</a>
+            </div>
+          </div>
+
+          {/* Footer Bottom */}
+          <div className="footer-bottom">
+            <div className="footer-bottom-content">
+              <p className="footer-copyright">© {currentYear} Ribbit Nova Inc. All rights reserved.</p>
             </div>
           </div>
         </div>
-      </div>
-    </footer>
+      </footer>
   );
 };

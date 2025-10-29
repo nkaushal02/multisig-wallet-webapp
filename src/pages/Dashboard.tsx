@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
-import { Header } from '../components/layout/Header';
-import { Footer } from '../components/layout/Footer';
+import { Footer, Header } from '../components/layout';
 
 export const Dashboard = () => {
     useEffect(() => {
@@ -13,7 +12,7 @@ export const Dashboard = () => {
         return () => clearInterval(interval);
     }, []);
     return (
-        <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-900 via-green-900 to-slate-900">
+        <div className="min-h-screen flex flex-col bg-gradient-to-br via-green-900 to-slate-900">
             {/* @ts-ignore */}
             <Header currentPage="dashboard" onConnectWallet={(typeof window !== 'undefined' && window.mainAppProps && window.mainAppProps.onConnectWallet) || undefined} />
             <main className="flex-1 max-w-4xl mx-auto px-2 sm:px-4 py-6 sm:py-8">

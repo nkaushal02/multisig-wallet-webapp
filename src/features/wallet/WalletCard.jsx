@@ -96,8 +96,8 @@ export const WalletCard = ({ wallet, isSelected, onClick, network = 'testnet', u
         isPaused
           ? 'border-red-500 bg-red-500/10 hover:border-red-400' // Paused state - red theme
           : isSelected
-          ? 'border-[#43AA0B] bg-[rgba(67,170,11,0.2)]'
-          : 'bg-slate-800/50 border-slate-700 hover:border-[rgba(67,170,11,0.5)]'
+          ? 'border-[#43AA0B] bg-[rgba(0,255,163,0.2)]'
+          : 'bg-slate-800/50 border-slate-700 hover:border-[rgba(0,255,163,0.5)]'
       }`}
       onClick={handleCardClick}
     >

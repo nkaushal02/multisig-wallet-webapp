@@ -1,3 +1,95 @@
+/* === Ribbit Vault Modern Dark Theme Overrides === */
+:root {
+  --rv-bg-main: #0a0d12;
+  --rv-bg-section: #10151c;
+  --rv-text-main: #f3f6fa;
+  --rv-text-muted: #b2bac6;
+  --rv-accent: #00ffa3;
+  --rv-accent2: #00d68f;
+  --rv-footer-bg: linear-gradient(180deg, #10151c 0%, #0a0d12 100%);
+}
+
+body, .home-page {
+  background: var(--rv-bg-main) !important;
+  color: var(--rv-text-main) !important;
+}
+
+.header {
+  background: rgba(10, 13, 18, 0.92) !important;
+  border-bottom: 1px solid rgba(0,255,163,0.06) !important;
+}
+
+.nav a {
+  color: #e0e6ed !important;
+}
+
+.btn-support, .btn-primary {
+  background: linear-gradient(90deg, var(--rv-accent) 0%, var(--rv-accent2) 100%) !important;
+  color: #0a0d12 !important;
+  font-weight: 700;
+}
+
+.btn-secondary {
+  background: transparent !important;
+  color: #e0e6ed !important;
+  border: 1.5px solid var(--rv-accent) !important;
+  font-weight: 700;
+}
+
+.features,
+.treasuries,
+.process,
+.chains,
+.use-cases,
+.ecosystem {
+  background: var(--rv-bg-section) !important;
+}
+
+.footer {
+  background: var(--rv-footer-bg) !important;
+  border-top: 1px solid rgba(0,255,163,0.08) !important;
+  color: #e0e6ed !important;
+}
+
+.footer-section a {
+  color: var(--rv-text-muted) !important;
+}
+
+.footer-bottom {
+  color: #7e8a9a !important;
+}
+
+/* Accent for highlights, links, and icons */
+.highlight, .chain-logo, .use-case-icon svg, .orbit-icon, .footer-logo .logo-main {
+  color: var(--rv-accent) !important;
+}
+
+/* Section header text */
+.section-header h2,
+.treasuries-text h2,
+.process h2,
+.chains h2,
+.use-cases h2,
+.ecosystem h2 {
+  color: #f3f6fa !important;
+}
+
+/* Muted text */
+.section-header p,
+.treasuries-text p,
+.process-card p,
+.process-card-large p,
+.chain-card p,
+.use-case-card p,
+.ecosystem-description,
+.compliance-text {
+  color: #b2bac6 !important;
+}
+
+/* Remove any old background images for chains section */
+.chains {
+  background-image: none !important;
+}
 * {
   margin: 0;
   padding: 0;
