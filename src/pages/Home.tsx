@@ -78,27 +78,7 @@ export const Home = () => {
 
   return (
     <>
-      <Header
-        walletConnected={walletConnected}
-        selectedWalletType={selectedWalletType}
-        connectedAddress={connectedAddress}
-        refreshHeader={refreshHeader}
-        onConnectWallet={handleConnectWallet}
-        onDisconnectWallet={handleDisconnectWallet}
-        onNavigate={(page) => {
-          // Use React Router navigation for external pages
-          if (page === 'features' || page === 'faq' || page === 'terms' || page === 'privacy') {
-            window.location.href = `/${page}`;
-          }
-        }}
-        onNetworkChange={handleNetworkChange}
-        onCreateWallet={() => setShowCreateWallet(true)}
-        onNewTransaction={() => setShowTransactionModal(true)}
-        onNewSubscription={() => setShowSubscriptionModal(true)}
-        onSuccess={success}
-        onError={error}
-      />
-
+      <Header currentPage="home" />
       <main id="main" role="main" className="flex-1">
         <WelcomeScreen 
             onConnectWallet={handleConnectWallet}

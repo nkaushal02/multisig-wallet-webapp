@@ -9,7 +9,7 @@ export default function Security() {
   const { onConnectWallet } = (typeof window !== 'undefined' && (window.mainAppProps || {}));
   return (
     <div className="min-h-screen bg-gradient-to-br via-green-900 to-slate-900">
-      <Header currentPage="security" onConnectWallet={onConnectWallet} />
+  <Header currentPage="security" />
 
       <section className="py-8 sm:py-16 px-2 sm:px-6 lg:px-8">
         <div className="max-w-5xl mx-auto text-center mb-8 sm:mb-12">

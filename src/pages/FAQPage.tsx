@@ -56,11 +56,11 @@ export const FAQPage = () => {
     },
     {
       question: "Can I recover access if I lose my wallet?",
-  answer: "Yes! The beauty of multi-signature wallets is redundancy. If you lose access to one wallet, you can still control the MultiSig vault with the remaining wallets (as long as you meet the signature requirement). Lost or compromised wallets can be removed and replaced through the governance system."
+      answer: "Yes! The beauty of multi-signature wallets is redundancy. If you lose access to one wallet, you can still control the MultiSig vault with the remaining wallets (as long as you meet the signature requirement). Lost or compromised wallets can be removed and replaced through the governance system."
     },
     {
       question: "What are the transaction fees?",
-  answer: "Ribbit Vault uses a transparent, volume-based fee structure: 0.5% for monthly volumes under $10K, scaling down to 0.2% for volumes over $100K. Wallet creation is free, and all blockchain fees are standard Supra network costs. No hidden fees, no recurring payment costs - you only pay when you transact."
+      answer: "Ribbit Vault uses a transparent, volume-based fee structure: 0.5% for monthly volumes under $10K, scaling down to 0.2% for volumes over $100K. Wallet creation is free, and all blockchain fees are standard Supra network costs. No hidden fees, no recurring payment costs - you only pay when you transact."
     },
     {
       question: "Is Ribbit Vault suitable for businesses?",
@@ -82,8 +82,8 @@ export const FAQPage = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br via-green-900 to-slate-900">
-  {/* @ts-ignore */}
-  <Header currentPage="faq" onConnectWallet={(typeof window !== 'undefined' && window.mainAppProps && window.mainAppProps.onConnectWallet) || undefined} />
+      {/* @ts-ignore */}
+      <Header currentPage="faq" />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
@@ -125,8 +125,8 @@ export const FAQPage = () => {
           </div>
         </Card>
       </div>
-      
-  <Footer />
+
+      <Footer />
     </div>
   );
 };

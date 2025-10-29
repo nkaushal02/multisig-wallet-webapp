@@ -243,7 +243,7 @@ export const FeaturesPage = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br via-green-900 to-slate-900">
-      <Header currentPage="features" walletConnected={globalWalletConnected} connectedAddress={globalConnectedAddress} onConnectWallet={onConnectWallet} />
+  <Header currentPage="features" />
 
       {/* Hero Section */}
       <section className="py-12 px-4 sm:px-6 lg:px-8">

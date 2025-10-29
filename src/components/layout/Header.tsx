@@ -1,43 +1,42 @@
-import React, { useState, useRef, useEffect, act } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { Shield, Copy, LogOut, Menu, X, FileText, HelpCircle, Lock, User } from 'lucide-react';
 import { Button } from '../ui';
+import { WalletConnectModal } from '../../features/wallet/WalletConnectModal';
 import { NetworkSelector } from '../ui/NetworkSelector';
 import { WalletIcon } from '../ui/WalletIcon';
 import { formatAddress, copyToClipboard } from '../../utils/helpers';
 import { useNotification } from '../ui/NotificationProvider';
+import { useWalletConnection } from '../../hooks/useWalletConnection';
 
 interface HeaderProps {
-  walletConnected?: boolean;
-  selectedWalletType?: string;
-  connectedAddress?: string;
-  refreshHeader?: boolean;
   onNavigate?: (page: string) => void;
   onNetworkChange?: (networkKey: string) => Promise<void>;
-  onConnectWallet?: () => void;
-  onDisconnectWallet?: () => void;
-  onCreateWallet?: () => void;
-  onNewTransaction?: () => void;
-  onNewSubscription?: () => void;
   onSuccess?: (message: string, details?: any) => void;
   onError?: (message: string, details?: any) => void;
   currentPage?: string | null;
 }
 
 export const Header: React.FC<HeaderProps> = ({ 
-  walletConnected,
-  selectedWalletType,
-  connectedAddress,
   onNavigate,
   onNetworkChange,
-  onConnectWallet,
-  onDisconnectWallet,
   onSuccess,
-  onError}) => {
+  onError }) => {
+  // Use wallet connection hook internally
+  const {
+    walletConnected,
+    connectedAddress,
+    selectedWalletType,
+    connectWallet,
+    disconnectWallet,
+    isConnecting
+  } = useWalletConnection();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [showWalletModal, setShowWalletModal] = useState(false);
+  const [walletError, setWalletError] = useState<string | null>(null);
   const navigate = useNavigate();
-  // Use props directly for wallet state
+  // Use internal state from hook
   const effectiveWalletConnected = walletConnected;
   const effectiveConnectedAddress = connectedAddress;
   const effectiveSelectedWalletType = selectedWalletType;
@@ -63,21 +62,28 @@ export const Header: React.FC<HeaderProps> = ({
     }
   };
 
-  const handleConnectWallet = async () => {
-    // Prefer parent handler if provided (keeps MainApp behaviour)
-    if (onConnectWallet) {
-      onConnectWallet();
-      return;
+  const handleConnectWallet = () => {
+    setShowWalletModal(true);
+  };
+
+  const handleWalletSelect = async (walletType: string) => {
+    setWalletError(null);
+    try {
+      const result = await connectWallet(walletType);
+      if (result.success) {
+        setShowWalletModal(false);
+      } else if (result.error) {
+        setWalletError(result.error);
+      }
+      return result;
+    } catch (err: any) {
+      setWalletError(err?.message || 'Failed to connect wallet');
+      return { success: false, error: err?.message || 'Failed to connect wallet' };
     }
-    // If no handler, do nothing (should always be provided by MainApp)
   };
 
   const handleDisconnectWallet = async () => {
-    if (onDisconnectWallet) {
-      onDisconnectWallet();
-      return;
-    }
-    // If no handler, do nothing (should always be provided by MainApp)
+    await disconnectWallet();
   };
 
   const handleNetworkChange = async (networkKey: string) => {
@@ -202,130 +208,76 @@ export const Header: React.FC<HeaderProps> = ({
   ];
 
   return (
-  <header role="navigation" className="bg-black/30 backdrop-blur-lg border-b border-white/10 relative">
-      <div className="w-full max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 overflow-x-hidden">
-        <div className="flex justify-between items-center h-14 sm:h-16">
-          {/* Logo and Brand */}
-          <div className="flex items-center space-x-2 sm:space-x-3">
-            <button 
-              onClick={() => handleNavigation('home')} 
-              className="text-xl font-bold text-white hover:text-gray-200 transition hidden sm:block"
-            >
-              <img
-                src="/RibbotVault-Logo.png"
-                alt="RibbotVault Logo"
-                className="h-8 w-auto inline-block align-middle mr-2"
-              />
-            </button>
-            <button 
-              onClick={() => handleNavigation('home')} 
-              className="text-base font-bold text-white hover:text-gray-200 transition sm:hidden"
-            >
-              <img
-              src="/RibbotVault-Logo.png"
-              alt="RibbotVault Logo"
-              className="h-8 w-auto inline-block align-middle mr-2"
-              />
-            </button>
-          </div>
-          
-          {/* Desktop Navigation */}
-          <div className="hidden lg:flex items-center space-x-4">
-            {/* Network Selector */}
-            <NetworkSelector onNetworkChange={handleNetworkChange} />
-            
-            {effectiveWalletConnected ? (
-              <>
-                {/* Connected Wallet Info */}
-                <div className="flex items-center space-x-2 px-3 py-2 rounded-lg border rv-header-wallet">
-                  <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-                  <WalletIcon type={effectiveSelectedWalletType} className="w-4 h-4" />
-                  <span className="text-xs rv-wallet-address">
-                    {formatAddress(effectiveConnectedAddress)}
-                  </span>
-                  <button onClick={handleCopyAddress} className="hover:text-white hidden xs:inline-flex rv-wallet-address">
-                    <Copy className="w-3 h-3" />
-                  </button>
-                </div>
-                
-                <Button
-                  onClick={handleDisconnectWallet}
-                  variant="danger"
-                  size="sm"
-                  className="flex items-center space-x-2"
-                >
-                  <LogOut className="w-4 h-4" />
-                  <span className="hidden xl:inline">Disconnect</span>
-                </Button>
-                {/* Invitations moved to main screen */}
-              </>
-            ) : (
-              <Button
-                onClick={handleConnectWallet}
-                className="flex items-center space-x-2"
-              >
-                <span>Connect Wallet</span>
-              </Button>
-            )}
-          </div>
-
-          {/* Mobile Navigation */}
-          <div className="lg:hidden flex items-center space-x-1 sm:space-x-3">
-            {/* Network Selector - Mobile */}
-            <div className="hidden sm:block">
-              <NetworkSelector onNetworkChange={handleNetworkChange} />
+    <>
+      <header role="navigation" className="bg-black/30 backdrop-blur-lg border-b border-white/10 relative">
+        <div className="w-full max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 overflow-x-hidden">
+          <div className="flex justify-between items-center h-14 sm:h-16">
+            {/* Logo and Brand */}
+            <div className="flex items-center space-x-2 sm:space-x-3">
+              <button onClick={() => handleNavigation('')} className="text-xl font-bold text-white hover:text-gray-200 transition hidden sm:block">
+                <img src="/RibbotVault-Logo.png" alt="RibbotVault Logo" className="h-8 w-auto inline-block align-middle mr-2" />
+              </button>
+              <button onClick={() => handleNavigation('home')} className="text-base font-bold text-white hover:text-gray-200 transition sm:hidden">
+                <img src="/RibbotVault-Logo.png" alt="RibbotVault Logo" className="h-8 w-auto inline-block align-middle mr-2" />
+              </button>
             </div>
-            
-            {/* Connected Wallet - Mobile Compact */}
-            {effectiveWalletConnected && (
-              <div className="flex items-center space-x-1 sm:space-x-2 px-2 py-1 rounded-md rv-header-wallet-compact">
-                <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-green-400 rounded-full animate-pulse"></div>
-                <WalletIcon type={effectiveSelectedWalletType} className="w-3 h-3 sm:w-4 sm:h-4 hidden sm:inline-flex" />
-                <span className="text-xs text-green-400 sm:hidden">●</span>
+            {/* Desktop Navigation */}
+            <div className="hidden lg:flex items-center space-x-4">
+              <NetworkSelector onNetworkChange={handleNetworkChange} />
+              {effectiveWalletConnected ? (
+                <>
+                  <div className="flex items-center space-x-2 px-3 py-2 rounded-lg border rv-header-wallet">
+                    <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                    <WalletIcon type={effectiveSelectedWalletType} className="w-4 h-4" />
+                    <span className="text-xs rv-wallet-address">{formatAddress(effectiveConnectedAddress)}</span>
+                    <button onClick={handleCopyAddress} className="hover:text-white hidden xs:inline-flex rv-wallet-address">
+                      <Copy className="w-3 h-3" />
+                    </button>
+                  </div>
+                  <Button onClick={handleDisconnectWallet} variant="danger" size="sm" className="flex items-center space-x-2">
+                    <LogOut className="w-4 h-4" />
+                    <span className="hidden xl:inline">Disconnect</span>
+                  </Button>
+                </>
+              ) : (
+                <Button onClick={handleConnectWallet} className="flex items-center space-x-2" disabled={isConnecting}>
+                  <span>{isConnecting ? 'Connecting...' : 'Connect Wallet'}</span>
+                </Button>
+              )}
+            </div>
+            {/* Mobile Navigation */}
+            <div className="lg:hidden flex items-center space-x-1 sm:space-x-3">
+              <div className="hidden sm:block">
+                <NetworkSelector onNetworkChange={handleNetworkChange} />
               </div>
-            )}
-            
-            {/* Hamburger Menu Button */}
-            <button
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="p-1.5 sm:p-2 rounded-lg text-white hover:bg-white/10 transition"
-            >
-              {isMobileMenuOpen ? <X className="w-5 h-5 sm:w-6 sm:h-6" /> : <Menu className="w-5 h-5 sm:w-6 sm:h-6" />}
-            </button>
+              {effectiveWalletConnected && (
+                <div className="flex items-center space-x-1 sm:space-x-2 px-2 py-1 rounded-md rv-header-wallet-compact">
+                  <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-green-400 rounded-full animate-pulse"></div>
+                  <WalletIcon type={effectiveSelectedWalletType} className="w-3 h-3 sm:w-4 sm:h-4 hidden sm:inline-flex" />
+                  <span className="text-xs text-green-400 sm:hidden">●</span>
+                </div>
+              )}
+              <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="p-1.5 sm:p-2 rounded-lg text-white hover:bg-white/10 transition">
+                {isMobileMenuOpen ? <X className="w-5 h-5 sm:w-6 sm:h-6" /> : <Menu className="w-5 h-5 sm:w-6 sm:h-6" />}
+              </button>
+            </div>
           </div>
         </div>
-      </div>
-
-      {/* Mobile Menu Overlay (portal to body to escape stacking contexts) */}
-      {isMobileMenuOpen && (() => {
-        const portalTarget = (typeof document !== 'undefined' && document.body) ? document.body : null;
-        return portalTarget ? createPortal(
-        (
+        {/* Mobile Menu Overlay (portal to body to escape stacking contexts) */}
+        {isMobileMenuOpen && typeof document !== 'undefined' && createPortal(
           <>
             {/* Backdrop */}
-            <div 
-              className="fixed inset-0 bg-black/50 z-[9998] lg:hidden" 
-              onClick={closeMobileMenu}
-            />
-            
+            <div className="fixed inset-0 bg-black/50 z-[9998] lg:hidden" onClick={closeMobileMenu} />
             {/* Mobile Menu */}
             <div ref={menuRef} role="dialog" aria-modal="true" aria-label="Mobile menu" tabIndex={-1} className="fixed top-0 right-2 w-80 max-w-[calc(100vw-1rem)] h-[calc(100vh-1rem)] bg-slate-900/95 backdrop-blur-lg border border-slate-700 rounded-lg shadow-xl z-[9999] lg:hidden overflow-y-auto">
-              {/* Close button inside the menu (always visible) */}
-              <button
-                aria-label="Close menu"
-                onClick={closeMobileMenu}
-                className="absolute top-2 right-2 p-2 rounded-md text-white hover:bg-white/10 transition z-[10000]"
-              >
+              <button aria-label="Close menu" onClick={closeMobileMenu} className="absolute top-2 right-2 p-2 rounded-md text-white hover:bg-white/10 transition z-[10000]">
                 <X className="w-5 h-5" />
               </button>
               <div className="p-3 sm:p-4 pt-6 space-y-4 sm:space-y-6">
-                {/* Network Selector - Mobile Menu */}
                 <div className="sm:hidden">
                   <h3 className="text-sm font-medium text-gray-300 mb-2">Network</h3>
                   <NetworkSelector onNetworkChange={handleNetworkChange} />
                 </div>
-
-                {/* Wallet Connection Status */}
                 {effectiveWalletConnected ? (
                   <div className="space-y-3">
                     <h3 className="text-sm font-medium text-gray-300">Connected Wallet</h3>
@@ -335,9 +287,7 @@ export const Header: React.FC<HeaderProps> = ({
                         <div className="flex items-center space-x-2">
                           <WalletIcon type={effectiveSelectedWalletType} className="w-5 h-5" />
                           <div>
-                            <div className="text-xs rv-wallet-address">
-                              {formatAddress(effectiveConnectedAddress)}
-                            </div>
+                            <div className="text-xs rv-wallet-address">{formatAddress(effectiveConnectedAddress)}</div>
                           </div>
                         </div>
                       </div>
@@ -345,15 +295,7 @@ export const Header: React.FC<HeaderProps> = ({
                         <Copy className="w-4 h-4" />
                       </button>
                     </div>
-                    
-                    <Button
-                      onClick={() => {
-                        handleDisconnectWallet();
-                        closeMobileMenu();
-                      }}
-                      variant="danger"
-                      className="w-full flex items-center justify-center space-x-2"
-                    >
+                    <Button onClick={() => { handleDisconnectWallet(); closeMobileMenu(); }} variant="danger" className="w-full flex items-center justify-center space-x-2">
                       <LogOut className="w-4 h-4" />
                       <span>Disconnect Wallet</span>
                     </Button>
@@ -361,19 +303,12 @@ export const Header: React.FC<HeaderProps> = ({
                 ) : (
                   <div className="space-y-3">
                     <h3 className="text-sm font-medium text-gray-300">Wallet</h3>
-                    <Button
-                      onClick={() => {
-                        handleConnectWallet();
-                        closeMobileMenu();
-                      }}
-                      className="w-full flex items-center justify-center space-x-2"
-                    >
+                    <Button onClick={() => { handleConnectWallet(); closeMobileMenu(); }} className="w-full flex items-center justify-center space-x-2" disabled={isConnecting}>
                       <Shield className="w-5 h-5" />
-                      <span>Connect Wallet</span>
+                      <span>{isConnecting ? 'Connecting...' : 'Connect Wallet'}</span>
                     </Button>
                   </div>
                 )}
-
                 {/* Menu Categories */}
                 {menuItems.map((category, categoryIndex) => (
                   category.items.length > 0 && (
@@ -381,11 +316,7 @@ export const Header: React.FC<HeaderProps> = ({
                       <h3 className="text-sm font-medium text-gray-300">{category.category}</h3>
                       <div className="space-y-1">
                         {category.items.map((item, itemIndex) => (
-                          <button
-                            key={itemIndex}
-                            onClick={item.action}
-                            className="w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-white hover:bg-slate-800 transition text-left"
-                          >
+                          <button key={itemIndex} onClick={item.action} className="w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-white hover:bg-slate-800 transition text-left">
                             <item.icon className="w-5 h-5" style={{ color: '#43AA0B' }} />
                             <span>{item.label}</span>
                           </button>
@@ -397,8 +328,18 @@ export const Header: React.FC<HeaderProps> = ({
               </div>
             </div>
           </>
-        ), portalTarget) : null;
-      })()}
-    </header>
+        , document.body)}
+      </header>
+      {/* Wallet Selection Modal (shared WalletConnectModal component) */}
+      <WalletConnectModal
+        isOpen={showWalletModal}
+        onClose={() => setShowWalletModal(false)}
+        onConnect={handleWalletSelect}
+        isConnecting={isConnecting}
+        onSuccess={onSuccess}
+        onError={onError}
+        forceReconnect={async () => {}}
+      />
+    </>
   );
 };

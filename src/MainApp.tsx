@@ -89,16 +89,16 @@ export const MainApp: React.FC = () => {
   // Test function for wallet discovery
   const testWalletDiscovery = async () => {
     if (!connectedAddress) {
-  // Removed debug log
+      // Removed debug log
       return;
     }
-    
+
     try {
       await supraApi.initialize();
-  await supraApi.findMyWallets(connectedAddress);
-  // Removed debug log
+      await supraApi.findMyWallets(connectedAddress);
+      // Removed debug log
     } catch (error) {
-  // Removed debug log
+      // Removed debug log
     }
   };
 
@@ -147,21 +147,21 @@ export const MainApp: React.FC = () => {
     try {
       // Switch the API to the new network
       await supraApi.switchNetwork(networkKey);
-      
+
       // Show success notification and refresh page
       success('Network switched! Refreshing page...', {
         title: 'Network Changed',
         message: `Switching to ${networkKey === 'TESTNET' ? 'Supra Testnet' : 'Supra Mainnet'}`
       });
-      
+
       // Refresh the page after a short delay to show the notification
       setTimeout(() => {
         window.location.reload();
       }, 1500);
-      
+
     } catch (networkError) {
       error('Failed to switch network', {
-        title: 'Network Error', 
+        title: 'Network Error',
         message: networkError.message || 'Could not connect to the selected network'
       });
     }
@@ -187,7 +187,7 @@ export const MainApp: React.FC = () => {
 
       // Submit wallet creation transaction
       const result = await createWallet(walletData);
-      
+
       if (result.success && result.wallet?.txHash) {
         // Wallet creation was successful - show success immediately
         const networkConfig = getNetworkConfig(getCurrentNetwork());
@@ -264,10 +264,10 @@ export const MainApp: React.FC = () => {
       operationType: 'transaction',
       statusInfo: null
     });
-    
+
     try {
       const result = await submitTransaction(transactionData);
-      
+
       if (result.success) {
         // Show confirming stage and start status checking
         setTransactionProgress(prev => ({
@@ -275,7 +275,7 @@ export const MainApp: React.FC = () => {
           stage: 'confirming',
           txHash: result.txHash
         }));
-        
+
         // Check transaction status
         const statusResult = await supraApi.checkTransactionStatus(
           result.txHash,
@@ -286,7 +286,7 @@ export const MainApp: React.FC = () => {
             }));
           }
         );
-        
+
         if (statusResult.confirmed && statusResult.success) {
           setTransactionProgress(prev => ({
             ...prev,
@@ -301,7 +301,7 @@ export const MainApp: React.FC = () => {
             explorerUrl: statusResult.explorerUrl + '/' + result.txHash
           }));
         }
-        
+
       } else {
         setTransactionProgress(prev => ({
           ...prev,
@@ -603,24 +603,11 @@ export const MainApp: React.FC = () => {
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-900 via-green-900 to-slate-900">
       <div className="flex flex-col min-h-screen">
         <Header
-          walletConnected={walletConnected}
-          selectedWalletType={selectedWalletType}
-          connectedAddress={connectedAddress}
-          refreshHeader={refreshHeader}
-          onConnectWallet={handleConnectWallet}
-          onDisconnectWallet={handleDisconnectWallet}
           onNavigate={(page) => {
-            // Use React Router navigation for external pages
             if (page === 'features' || page === 'faq' || page === 'terms' || page === 'privacy') {
               window.location.href = `/${page}`;
             }
           }}
-          onNetworkChange={handleNetworkChange}
-          onCreateWallet={() => setShowCreateWallet(true)}
-          onNewTransaction={() => setShowTransactionModal(true)}
-           onNewSubscription={() => setShowSubscriptionModal(true)}
-          onSuccess={success}
-          onError={error}
         />
 
         <main id="main" role="main" className="flex-1">
@@ -629,31 +616,31 @@ export const MainApp: React.FC = () => {
               <InvitationsCollapsed />
               <WalletDashboard
                 myWallets={myWallets}
-              selectedWallet={selectedWallet}
-              transactions={transactions}
-              proposals={proposals}
-              isLoading={isLoading}
-              connectedAddress={connectedAddress}
-              onSelectWallet={setSelectedWallet}
-              onCreateWallet={() => setShowCreateWallet(true)}
-              onNewTransaction={() => setShowTransactionModal(true)}
-               onNewSubscription={() => setShowSubscriptionModal(true)}
-              onConfirmTransaction={handleConfirmTransaction}
-              onExecuteTransaction={handleExecuteTransaction}
-              onCreateProposal={handleCreateProposal}
-              onVoteProposal={handleVoteProposal}
-              onExecuteProposal={handleExecuteProposal}
-              onStatusUpdate={(update) => {
-                if (update.status === 'success') {
-                  success(update.message || 'Operation completed successfully');
-                } else if (update.status === 'error') {
-                  error(update.message || 'Operation failed');
-                }
-              }}
-            />
-        </>
+                selectedWallet={selectedWallet}
+                transactions={transactions}
+                proposals={proposals}
+                isLoading={isLoading}
+                connectedAddress={connectedAddress}
+                onSelectWallet={setSelectedWallet}
+                onCreateWallet={() => setShowCreateWallet(true)}
+                onNewTransaction={() => setShowTransactionModal(true)}
+                onNewSubscription={() => setShowSubscriptionModal(true)}
+                onConfirmTransaction={handleConfirmTransaction}
+                onExecuteTransaction={handleExecuteTransaction}
+                onCreateProposal={handleCreateProposal}
+                onVoteProposal={handleVoteProposal}
+                onExecuteProposal={handleExecuteProposal}
+                onStatusUpdate={(update) => {
+                  if (update.status === 'success') {
+                    success(update.message || 'Operation completed successfully');
+                  } else if (update.status === 'error') {
+                    error(update.message || 'Operation failed');
+                  }
+                }}
+              />
+            </>
           ) : (
-            <WelcomeScreen 
+            <WelcomeScreen
               onConnectWallet={handleConnectWallet}
               onNavigate={(page) => {
                 if (page === 'features' || page === 'faq' || page === 'terms' || page === 'privacy') {
@@ -673,88 +660,88 @@ export const MainApp: React.FC = () => {
         </div>
       </div>
 
-        <WalletConnectModal
-          isOpen={showWalletModal}
-          onClose={() => setShowWalletModal(false)}
-          onConnect={connectWallet}
-          isConnecting={isConnecting}
-          onSuccess={success}
-          onError={handleWalletConnectionError}
-          forceReconnect={forceReconnect}
+      <WalletConnectModal
+        isOpen={showWalletModal}
+        onClose={() => setShowWalletModal(false)}
+        onConnect={connectWallet}
+        isConnecting={isConnecting}
+        onSuccess={success}
+        onError={handleWalletConnectionError}
+        forceReconnect={forceReconnect}
+      />
+
+      <CreateWalletModal
+        isOpen={showCreateWallet}
+        onClose={() => setShowCreateWallet(false)}
+        onSubmit={handleCreateWallet}
+        connectedAddress={connectedAddress}
+      />
+
+      <TransactionModal
+        isOpen={showTransactionModal}
+        onClose={() => setShowTransactionModal(false)}
+        onSubmit={handleNewTransaction}
+        selectedWallet={selectedWallet}
+      />
+
+      <TransactionProgressModal
+        isOpen={transactionProgress.isOpen}
+        onClose={() => {
+          setTransactionProgress(prev => ({ ...prev, isOpen: false }));
+          // Refresh transactions when modal closes 
+          if (transactionProgress.stage === 'success') {
+            // Success: Add a small delay to ensure blockchain has processed the transaction
+            setTimeout(() => {
+              refreshSelectedWallet();
+            }, 1000);
+          } else if (transactionProgress.stage === 'error' && transactionProgress.txHash) {
+            // Error/Timeout with txHash: Transaction might have gone through, refresh to check
+            setTimeout(() => {
+              refreshSelectedWallet();
+            }, 2000);
+          }
+        }}
+        stage={transactionProgress.stage}
+        txHash={transactionProgress.txHash}
+        error={transactionProgress.error}
+        explorerUrl={getNetworkConfig(getCurrentNetwork()).explorerUrl}
+        statusInfo={transactionProgress.statusInfo}
+        operationType={transactionProgress.operationType || 'transaction'}
+        title={undefined}
+        successMessage={undefined}
+        successDescription={undefined}
+      />
+
+      <WalletCreationProgressModal
+        isOpen={walletCreationProgress.isOpen}
+        onClose={() => {
+          setWalletCreationProgress(prev => ({ ...prev, isOpen: false }));
+          // Auto-refresh wallets when modal closes
+          if (walletCreationProgress.stage === 'success' || walletCreationProgress.stage === 'timeout') {
+            // Refresh wallet list and UI without full reload
+            setTimeout(() => {
+              refreshSelectedWallet();
+            }, 1000);
+          }
+        }}
+        stage={walletCreationProgress.stage}
+        txHash={walletCreationProgress.txHash}
+        error={walletCreationProgress.error}
+        explorerUrl={getNetworkConfig(getCurrentNetwork()).explorerUrl}
+        statusInfo={walletCreationProgress.statusInfo}
+        walletAddress={walletCreationProgress.walletAddress}
+      />
+
+      {showSubscriptionModal && (
+        <SubscriptionModal
+          isOpen={showSubscriptionModal}
+          onClose={() => setShowSubscriptionModal(false)}
+          onSubmit={() => { }}
+          wallet={selectedWallet}
         />
+      )}
 
-        <CreateWalletModal
-          isOpen={showCreateWallet}
-          onClose={() => setShowCreateWallet(false)}
-          onSubmit={handleCreateWallet}
-          connectedAddress={connectedAddress}
-        />
-
-        <TransactionModal
-          isOpen={showTransactionModal}
-          onClose={() => setShowTransactionModal(false)}
-          onSubmit={handleNewTransaction}
-          selectedWallet={selectedWallet}
-        />
-
-        <TransactionProgressModal
-          isOpen={transactionProgress.isOpen}
-          onClose={() => {
-            setTransactionProgress(prev => ({ ...prev, isOpen: false }));
-            // Refresh transactions when modal closes 
-            if (transactionProgress.stage === 'success') {
-              // Success: Add a small delay to ensure blockchain has processed the transaction
-              setTimeout(() => {
-                refreshSelectedWallet();
-              }, 1000);
-            } else if (transactionProgress.stage === 'error' && transactionProgress.txHash) {
-              // Error/Timeout with txHash: Transaction might have gone through, refresh to check
-              setTimeout(() => {
-                refreshSelectedWallet();
-              }, 2000);
-            }
-          }}
-          stage={transactionProgress.stage}
-          txHash={transactionProgress.txHash}
-          error={transactionProgress.error}
-          explorerUrl={getNetworkConfig(getCurrentNetwork()).explorerUrl}
-          statusInfo={transactionProgress.statusInfo}
-          operationType={transactionProgress.operationType || 'transaction'}
-          title={undefined}
-          successMessage={undefined}
-          successDescription={undefined}
-        />
-
-        <WalletCreationProgressModal
-          isOpen={walletCreationProgress.isOpen}
-          onClose={() => {
-            setWalletCreationProgress(prev => ({ ...prev, isOpen: false }));
-            // Auto-refresh wallets when modal closes
-            if (walletCreationProgress.stage === 'success' || walletCreationProgress.stage === 'timeout') {
-              // Refresh wallet list and UI without full reload
-              setTimeout(() => {
-                refreshSelectedWallet();
-              }, 1000);
-            }
-          }}
-          stage={walletCreationProgress.stage}
-          txHash={walletCreationProgress.txHash}
-          error={walletCreationProgress.error}
-          explorerUrl={getNetworkConfig(getCurrentNetwork()).explorerUrl}
-          statusInfo={walletCreationProgress.statusInfo}
-          walletAddress={walletCreationProgress.walletAddress}
-        />
-
-        {showSubscriptionModal && (
-          <SubscriptionModal
-            isOpen={showSubscriptionModal}
-            onClose={() => setShowSubscriptionModal(false)}
-            onSubmit={() => {}}
-            wallet={selectedWallet}
-          />
-        )}
-
-        <CookiesConsent />
+      <CookiesConsent />
     </div>
   );
 }

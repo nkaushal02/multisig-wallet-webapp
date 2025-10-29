@@ -16,7 +16,7 @@ export default function Documentation() {
     return (
         <div className="min-h-screen bg-fixed bg-gradient-to-br via-green-900 to-slate-900">
             {/* @ts-ignore */}
-            <Header currentPage="documentation" onConnectWallet={(typeof window !== 'undefined' && window.mainAppProps && window.mainAppProps.onConnectWallet) || undefined} />
+            <Header currentPage="documentation" />
 
             {/* Hero Section */}
             <section className="py-20 px-4 sm:px-6 lg:px-8 flex items-center justify-center">

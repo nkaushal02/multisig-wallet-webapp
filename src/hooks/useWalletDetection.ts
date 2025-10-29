@@ -6,7 +6,7 @@ const walletConfigs = [
     name: 'Ribbit Wallet',
     description: 'Multi-chain Support',
     logo: '/ribbit-logo.jpg',
-    installUrl: 'https://chrome.google.com/webstore/detail/ribbit-wallet', // Update with actual Chrome Web Store URL
+    installUrl: 'https://chromewebstore.google.com/detail/fcoddedbfjjeichbpghcjifgpongjpbc?utm_source=item-share-cb', // Update with actual Chrome Web Store URL
     detect: () => {
       try {
         // Check if Ribbit wallet extension is available
@@ -28,7 +28,7 @@ const walletConfigs = [
     name: 'Starkey Wallet',
     description: 'Official Supra Wallet',
     logo: '/starkey-logo.png',
-    installUrl: 'https://starkey.app/',
+    installUrl: 'https://chromewebstore.google.com/detail/hcjhpkgbmechpabifbggldplacolbkoh?utm_source=item-share-cb',
     detect: () => {
       return !!(window.starkey?.supra);
     }
