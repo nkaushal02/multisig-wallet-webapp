@@ -591,7 +591,6 @@ export const WalletSettings = ({ wallet }) => {
         setIsPaused(true);
       }
     } catch (error) {
-      console.error('Emergency pause failed:', error);
       handleTransactionProgress({
         status: 'error',
         message: error.message || 'Failed to pause wallet'

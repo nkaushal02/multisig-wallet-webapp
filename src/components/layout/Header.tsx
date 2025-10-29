@@ -18,7 +18,7 @@ interface HeaderProps {
   currentPage?: string | null;
 }
 
-export const Header: React.FC<HeaderProps> = ({ 
+export const Header: React.FC<HeaderProps> = ({
   onNavigate,
   onNetworkChange,
   onSuccess,
@@ -40,7 +40,7 @@ export const Header: React.FC<HeaderProps> = ({
   const effectiveWalletConnected = walletConnected;
   const effectiveConnectedAddress = connectedAddress;
   const effectiveSelectedWalletType = selectedWalletType;
-  
+
   const { success, error } = useNotification();
 
   // invitations moved to main screen; header no longer shows invites
@@ -93,17 +93,17 @@ export const Header: React.FC<HeaderProps> = ({
       try {
         // Import supraApi dynamically to avoid issues
         const { supraApi } = await import('../../utils/supraApi');
-        
+
         // Switch the API to the new network
         await supraApi.switchNetwork(networkKey);
-        
+
         // Show success notification and refresh page
         const successFn = onSuccess || success;
         successFn('Network switched! Refreshing page...', {
           title: 'Network Changed',
           message: `Switching to ${networkKey === 'TESTNET' ? 'Supra Testnet' : 'Supra Mainnet'}`
         });
-        
+
         // Refresh the page to apply network changes
         setTimeout(() => {
           window.location.reload();
@@ -234,6 +234,10 @@ export const Header: React.FC<HeaderProps> = ({
                       <Copy className="w-3 h-3" />
                     </button>
                   </div>
+                  <Button onClick={() => handleNavigation('dashboard')} variant="primary" size="sm" className="flex items-center space-x-2">
+                    <FileText className="w-4 h-4" />
+                    <span>Dashboard</span>
+                  </Button>
                   <Button onClick={handleDisconnectWallet} variant="danger" size="sm" className="flex items-center space-x-2">
                     <LogOut className="w-4 h-4" />
                     <span className="hidden xl:inline">Disconnect</span>
@@ -328,7 +332,7 @@ export const Header: React.FC<HeaderProps> = ({
               </div>
             </div>
           </>
-        , document.body)}
+          , document.body)}
       </header>
       {/* Wallet Selection Modal (shared WalletConnectModal component) */}
       <WalletConnectModal
@@ -338,7 +342,7 @@ export const Header: React.FC<HeaderProps> = ({
         isConnecting={isConnecting}
         onSuccess={onSuccess}
         onError={onError}
-        forceReconnect={async () => {}}
+        forceReconnect={async () => { }}
       />
     </>
   );

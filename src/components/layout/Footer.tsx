@@ -16,7 +16,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             {/* Brand Section */}
             <div className="footer-section footer-brand">
               <div className="footer-logo">
-                <img src="/RibbotVault-Logo.png" alt="Ribbit Vault Logo" />
+                <a href="/">
+                  <img src="/RibbotVault-Logo.png" alt="Ribbit Vault Logo" />
+                </a>
               </div>
               <p className="footer-tagline">Secure Together. Grow Together.</p>
               <p className="footer-description">Join the new wave of on-chain institutions building on Supra</p>
@@ -31,8 +33,8 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             
             <div className="footer-section">
               <h4>Support</h4>
-              <a href="/featues">featues</a>
-              <a href="/faq">Faq</a>
+              <a href="/features">Features</a>
+              <a href="/faq">FAQ</a>
             </div>
             <div className="footer-section">
               <h4>Resources</h4>

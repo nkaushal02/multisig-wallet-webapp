@@ -600,7 +600,7 @@ export const MainApp: React.FC = () => {
   }, [handleConnectWallet, connectedAddress]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-900 via-green-900 to-slate-900">
+    <div className="min-h-screen flex flex-col bg-gradient-to-br via-green-900 to-slate-900">
       <div className="flex flex-col min-h-screen">
         <Header
           onNavigate={(page) => {
