@@ -79,12 +79,6 @@ export const MainApp: React.FC = () => {
     setShowWalletModal(true);
     setTimeout(() => setRefreshHeader(r => !r), 100); // force header refresh after modal
   };
-  const handleDisconnectWallet = () => {
-    disconnectWallet();
-    setSelectedWallet(null);
-    setTimeout(() => setRefreshHeader(r => !r), 100); // force header refresh after disconnect
-    // Optionally clear other wallet-related state if needed
-  };
 
   // Test function for wallet discovery
   const testWalletDiscovery = async () => {

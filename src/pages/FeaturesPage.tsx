@@ -332,7 +332,7 @@ export const FeaturesPage = () => {
                         onClick={() => setSelectedSignatures(num)}
                         className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                           selectedSignatures >= num
-                            ? 'bg-green-500 text-white'
+                            ? 'bg-green-500 text-black'
                             : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
                         }`}
                       >
@@ -665,7 +665,7 @@ export const FeaturesPage = () => {
       </section>
 
       {/* Fee Structure Section */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8 bg-gradient-to-r from-green-900/30 to-yellow-900/30">
+      {/* <section className="py-16 px-4 sm:px-6 lg:px-8 bg-gradient-to-r from-green-900/30 to-yellow-900/30">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-12">
             <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">Fair, Transparent Fee Structure</h2>
@@ -710,13 +710,6 @@ export const FeaturesPage = () => {
                   </div>
                 </div>
               </Card>
-              
-              <div className="bg-gradient-to-r from-yellow-500/20 to-green-500/20 p-6 rounded-lg border border-yellow-500/30">
-                <div className="text-center">
-                  <div className="text-3xl font-bold text-yellow-400 mb-2">Save 60%</div>
-                  <div className="text-gray-300">Compared to competitors</div>
-                </div>
-              </div>
             </div>
             
             <div className="space-y-6">
@@ -746,7 +739,7 @@ export const FeaturesPage = () => {
             </div>
           </div>
         </div>
-      </section>
+      </section> */}
 
       {/* Feature Cards Grid */}
       <section className="py-16 px-4 sm:px-6 lg:px-8">

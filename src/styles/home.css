@@ -2692,6 +2692,10 @@ body {
     padding: 60px 0 40px;
   }
 
+  .use-cases{
+    padding-top: 20px;
+  }
+
   .section-header, .section-subtitle, .chains h2{
     margin-bottom: 40px;
   }
@@ -2712,6 +2716,11 @@ body {
 
   .process-card-large:last-child{
     display: none;
+  }
+
+  .ecosystem-visual{
+    min-height: none;
+    overflow-y: hidden;
   }
 
   .footer{

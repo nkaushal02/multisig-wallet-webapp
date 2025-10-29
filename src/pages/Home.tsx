@@ -26,7 +26,6 @@ export const Home = () => {
     setTimeout(() => setRefreshHeader(r => !r), 100); // force header refresh after modal
   };
 
-
   // Expose wallet connect handler for subpages (like FeaturesPage) on every render
   React.useEffect(() => {
     if (typeof window !== 'undefined') {
