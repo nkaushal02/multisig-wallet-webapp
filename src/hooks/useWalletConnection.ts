@@ -21,43 +21,21 @@ export const useWalletConnection = () => {
 
   // Check wallet connection status WITHOUT clearing cache (for wallet change detection)
   const checkWalletConnections = useCallback(async () => {
-    try {
-      const connectionStatus = await walletManager.checkConnectionStatus();
-      if (connectionStatus.connected) {
-        setWalletConnected(true);
-        setConnectedAddress(connectionStatus.address);
-        setSelectedWalletType(connectionStatus.walletType);
-        setSigner(connectionStatus.address);
-        // Persist connection info
-        localStorage.setItem('walletType', connectionStatus.walletType);
-        localStorage.setItem('walletAddress', connectionStatus.address);
-      } else {
-        // Only update state, do NOT clear localStorage unless user logs out
-        setWalletConnected(false);
-        setConnectedAddress(null);
-        setSelectedWalletType(null);
-        setSigner(null);
-        // Optionally, show a reconnect prompt here
-        if (window.Notification && Notification.permission === 'granted') {
-          new Notification('Wallet disconnected', {
-            body: 'Your wallet was disconnected. Tap to reconnect.',
-          });
-        } else {
-          // Fallback: log to console
-          console.warn('[useWalletConnection] Wallet disconnected. Please reconnect.');
-        }
-      }
-      return connectionStatus;
-    } catch (err) {
-      // Handle connection errors gracefully
-      console.error('[useWalletConnection] Error checking wallet connection:', err);
-      // Do NOT clear localStorage
+    const connectionStatus = await walletManager.checkConnectionStatus();
+    
+    if (connectionStatus.connected) {
+      setWalletConnected(true);
+      setConnectedAddress(connectionStatus.address);
+      setSelectedWalletType(connectionStatus.walletType);
+      setSigner(connectionStatus.address);
+    } else {
       setWalletConnected(false);
       setConnectedAddress(null);
       setSelectedWalletType(null);
       setSigner(null);
-      return { connected: false, error: err };
     }
+    
+    return connectionStatus;
   }, [walletManager]);
 
   // Force refresh wallet connections (ONLY use when you need to clear cache)
@@ -70,11 +48,11 @@ export const useWalletConnection = () => {
       setSelectedWalletType(connectionStatus.walletType);
       setSigner(connectionStatus.address);
     } else {
+      // No wallet connections found
       setWalletConnected(false);
       setConnectedAddress(null);
       setSelectedWalletType(null);
       setSigner(null);
-      // Do NOT clear localStorage here
     }
     
     return connectionStatus;
@@ -89,7 +67,6 @@ export const useWalletConnection = () => {
       const connectionStatus = await walletManager.initialize();
       
       if (connectionStatus.connected) {
-  // Removed debug log
         setWalletConnected(true);
         setConnectedAddress(connectionStatus.address);
         setSelectedWalletType(connectionStatus.walletType);
@@ -102,17 +79,17 @@ export const useWalletConnection = () => {
 
   const connectWallet = async (walletType) => {
     setIsConnecting(true);
+    
     try {
       const result = await walletManager.connectWallet(walletType);
+      
       if (result.success) {
         setWalletConnected(true);
         setConnectedAddress(result.address);
         setSelectedWalletType(result.walletType);
         setSigner(result.address);
-        // Persist connection info
-        localStorage.setItem('walletType', result.walletType);
-        localStorage.setItem('walletAddress', result.address);
       }
+      
       return result;
     } catch (error) {
       return { success: false, error: error.message };
@@ -131,25 +108,29 @@ export const useWalletConnection = () => {
       setConnectedAddress(null);
       setSelectedWalletType(null);
       setSigner(null);
-      // Only clear localStorage here
-      localStorage.removeItem('walletType');
-      localStorage.removeItem('walletAddress');
-      // Refresh the page to reset UI
-      window.location.reload();
     }
   };
 
   const submitTransaction = async (payload) => {
+    console.debug('[useWalletConnection] submitTransaction called, walletConnected=', walletConnected, 'signer=', signer);
     if (!walletConnected || !signer) {
       throw new Error('No wallet connected');
     }
 
-    return await walletManager.submitTransaction(payload);
+    try {
+      const res = await walletManager.submitTransaction(payload);
+      console.debug('[useWalletConnection] submitTransaction result=', res);
+      return res;
+    } catch (err) {
+      console.error('[useWalletConnection] submitTransaction error=', err?.message || err);
+      throw err;
+    }
   };
 
   // Listen for wallet changes (account switches, disconnections)
   useEffect(() => {
     const handleWalletChange = () => {
+      console.debug('[useWalletConnection] wallet change event detected - rechecking connections');
       checkWalletConnections();
     };
 
@@ -176,13 +157,7 @@ export const useWalletConnection = () => {
   }, [checkWalletConnections]);
 
   useEffect(() => {
-    // Try to auto-connect from localStorage
-    const walletType = localStorage.getItem('walletType');
-    if (walletType) {
-      connectWallet(walletType);
-    } else {
-      initializeAndCheck();
-    }
+    initializeAndCheck();
   }, [initializeAndCheck]);
 
   // Force clean reconnection (useful when connection is stuck)

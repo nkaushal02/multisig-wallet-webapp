@@ -257,11 +257,12 @@ export const Header: React.FC<HeaderProps> = ({
                 <NetworkSelector onNetworkChange={handleNetworkChange} />
               </div>
               {effectiveWalletConnected && (
-                <div className="flex items-center space-x-1 sm:space-x-2 px-2 py-1 rounded-md rv-header-wallet-compact">
-                  <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-green-400 rounded-full animate-pulse"></div>
-                  <WalletIcon type={effectiveSelectedWalletType} className="w-3 h-3 sm:w-4 sm:h-4 hidden sm:inline-flex" />
-                  <span className="text-xs text-green-400 sm:hidden">●</span>
-                </div>
+                <>
+                  <div className="flex items-center space-x-1 sm:space-x-2 px-2 py-1 rounded-md rv-header-wallet-compact">
+                    <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-green-400 rounded-full animate-pulse"></div>
+                    <WalletIcon type={effectiveSelectedWalletType} className="w-4 h-4" />
+                  </div>
+                </>
               )}
               <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="p-1.5 sm:p-2 rounded-lg text-white hover:bg-white/10 transition">
                 {isMobileMenuOpen ? <X className="w-5 h-5 sm:w-6 sm:h-6" /> : <Menu className="w-5 h-5 sm:w-6 sm:h-6" />}

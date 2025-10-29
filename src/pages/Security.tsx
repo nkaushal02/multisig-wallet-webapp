@@ -1,12 +1,9 @@
-import React from 'react';
 import { Shield, CheckCircle } from 'lucide-react';
 import { Card } from '../components/ui';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 
 export default function Security() {
-  // @ts-ignore
-  const { onConnectWallet } = (typeof window !== 'undefined' && (window.mainAppProps || {}));
   return (
     <div className="min-h-screen bg-gradient-to-br via-green-900 to-slate-900">
   <Header currentPage="security" />

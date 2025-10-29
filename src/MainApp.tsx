@@ -22,14 +22,11 @@ export const MainApp: React.FC = () => {
   const {
     walletConnected,
     connectedAddress,
-    selectedWalletType,
     isConnecting,
     signer,
     connectWallet,
-    disconnectWallet,
     forceReconnect,
     submitTransaction: walletSubmitTransaction,
-    refreshWalletConnections,
   } = useWalletConnection();
 
   const {
@@ -137,29 +134,6 @@ export const MainApp: React.FC = () => {
     }
   };
 
-  const handleNetworkChange = async (networkKey: string) => {
-    try {
-      // Switch the API to the new network
-      await supraApi.switchNetwork(networkKey);
-
-      // Show success notification and refresh page
-      success('Network switched! Refreshing page...', {
-        title: 'Network Changed',
-        message: `Switching to ${networkKey === 'TESTNET' ? 'Supra Testnet' : 'Supra Mainnet'}`
-      });
-
-      // Refresh the page after a short delay to show the notification
-      setTimeout(() => {
-        window.location.reload();
-      }, 1500);
-
-    } catch (networkError) {
-      error('Failed to switch network', {
-        title: 'Network Error',
-        message: networkError.message || 'Could not connect to the selected network'
-      });
-    }
-  };
 
   const handleCreateWallet = async (walletData) => {
     try {
@@ -196,11 +170,6 @@ export const MainApp: React.FC = () => {
         (async () => {
           const walletAddr = result.wallet.address;
           // Ensure our global wallet connection state is refreshed so header and UI reflect the new owner
-          try {
-            await refreshWalletConnections?.();
-          } catch (e) {
-            // ignore
-          }
           let attempts = 0;
           const maxAttempts = 60; // poll for ~5 minutes
           while (attempts < maxAttempts) {
@@ -215,7 +184,6 @@ export const MainApp: React.FC = () => {
                 localStorage.setItem('walletAddress', result.wallet.address);
                 console.log('Persisted walletType: EOA', 'walletAddress:', result.wallet.address);
               }
-              await refreshWalletConnections?.();
               await refreshSelectedWallet();
               window.location.href = '/';
               break;

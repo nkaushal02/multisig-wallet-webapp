@@ -10,7 +10,6 @@ export default function InvitationCard({ invite, onAccept, onRevoke, currentAddr
 
   const statusText = ['Pending', 'Accepted', 'Revoked', 'Expired'][status] || 'Unknown';
   const isInviteForMe = (currentAddress && invitee && currentAddress.toLowerCase() === invitee.toLowerCase());
-  const [showDetails, setShowDetails] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [supraNames, setSupraNames] = useState({});
   const [txModal, setTxModal] = useState({ open: false, stage: 'submitting', txHash: null, error: null });

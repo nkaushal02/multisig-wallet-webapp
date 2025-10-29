@@ -1059,7 +1059,6 @@ class SupraMultiSigAPI {
       
       return nameMap;
     } catch (error) {
-  // console.error('Error fetching multiple Supra names:', error);
       return {};
     }
   }
