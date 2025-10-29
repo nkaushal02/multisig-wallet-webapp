@@ -12,6 +12,7 @@ import { PrivacyPage } from './pages/PrivacyPage';
 import { Documentation } from './pages';
 import Security from './pages/Security';
 import PendingInvitations from './features/invitations/PendingInvitations';
+import Home from './pages/Home';
 
 const AppRouter: React.FC = () => {
   return (
@@ -21,6 +22,7 @@ const AppRouter: React.FC = () => {
           <Routes>
             {/* Main app route */}
             <Route path="/" element={<MainApp />} />
+            <Route path="/home" element={<Home />} />
             
             {/* Separate pages for SEO */}
             <Route path="/features" element={<FeaturesPage />} />
