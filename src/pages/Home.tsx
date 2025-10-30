@@ -38,16 +38,20 @@ export const Home = () => {
 
   return (
     <>
-      <Header currentPage="home" />
+      <Header
+        currentPage="home"
+        showWalletModal={showWalletModal}
+        setShowWalletModal={setShowWalletModal}
+      />
       <main id="main" role="main" className="flex-1">
-        <WelcomeScreen 
-            onConnectWallet={handleConnectWallet}
-            onNavigate={(page) => {
-              if (page === 'features' || page === 'faq' || page === 'terms' || page === 'privacy') {
-                window.location.href = `/${page}`;
-              }
-            }}
-          />
+        <WelcomeScreen
+          onConnectWallet={handleConnectWallet}
+          onNavigate={(page) => {
+            if (page === 'features' || page === 'faq' || page === 'terms' || page === 'privacy') {
+              window.location.href = `/${page}`;
+            }
+          }}
+        />
       </main>
       <Footer />
     </>

@@ -16,13 +16,19 @@ interface HeaderProps {
   onSuccess?: (message: string, details?: any) => void;
   onError?: (message: string, details?: any) => void;
   currentPage?: string | null;
+  showWalletModal?: boolean;
+  setShowWalletModal?: (open: boolean) => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   onNavigate,
   onNetworkChange,
   onSuccess,
-  onError }) => {
+  onError,
+  currentPage,
+  showWalletModal: showWalletModalProp,
+  setShowWalletModal: setShowWalletModalProp
+}) => {
   // Use wallet connection hook internally
   const {
     walletConnected,
@@ -33,7 +39,9 @@ export const Header: React.FC<HeaderProps> = ({
     isConnecting
   } = useWalletConnection();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [showWalletModal, setShowWalletModal] = useState(false);
+  const [internalShowWalletModal, internalSetShowWalletModal] = useState(false);
+  const showWalletModal = typeof showWalletModalProp === 'boolean' ? showWalletModalProp : internalShowWalletModal;
+  const setShowWalletModal = setShowWalletModalProp || internalSetShowWalletModal;
   const [walletError, setWalletError] = useState<string | null>(null);
   const navigate = useNavigate();
   // Use internal state from hook
@@ -72,6 +80,7 @@ export const Header: React.FC<HeaderProps> = ({
       const result = await connectWallet(walletType);
       if (result.success) {
         setShowWalletModal(false);
+        navigate('/dashboard');
       } else if (result.error) {
         setWalletError(result.error);
       }
