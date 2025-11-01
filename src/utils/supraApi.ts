@@ -1312,7 +1312,6 @@ class SupraMultiSigAPI {
       }
       return { success: true, data: subscriptionsData || [] };
     } catch (error) {
-  // console.error('getAllSubscriptions error:', error);
       return { success: false, error: error.message };
     }
   }

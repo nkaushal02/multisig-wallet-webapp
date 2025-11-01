@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Calendar, Play, Pause, Square, Plus, Eye } from 'lucide-react';
 import { Card, Button, EmptyState } from '../../components/ui';
 import { MobileFloatingActionButton } from '../../components/ui/MobileFloatingActionButton';
@@ -8,7 +8,7 @@ import { TransactionProgressModal } from '../transactions/TransactionProgressMod
 import { SubscriptionModal } from './SubscriptionModal';
 import { SubscriptionDetailsModal } from './SubscriptionDetailsModal';
 
-  const SubscriptionItem = ({ 
+const SubscriptionItem = ({
   subscription_id,
   recipient,
   amount,
@@ -19,18 +19,18 @@ import { SubscriptionDetailsModal } from './SubscriptionDetailsModal';
   status,
   price_condition,
   description,
-  created_at,
-  wallet,
   connectedAddress,
   approved_by,
   executed,
   threshold,
+  is_automated,
+  automation_registered,
   onPause,
   onResume,
   onCancel,
   onApprove,
   onExecutePayment,
-  onViewDetails
+  onViewDetails,
 }) => {
   // Status mapping
   const getStatusInfo = (status) => {
@@ -110,6 +110,8 @@ import { SubscriptionDetailsModal } from './SubscriptionDetailsModal';
   // Whether this subscription's payment has been executed for the current cycle
   const isExecuted = !!executed;
 
+  const isAutomationRegistered = typeof automation_registered !== 'undefined' ? automation_registered : false;
+
 
   return (
     <div className="p-4 bg-slate-700/30 rounded-lg border border-slate-600">
@@ -117,7 +119,7 @@ import { SubscriptionDetailsModal } from './SubscriptionDetailsModal';
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-1">
             <div className="text-purple-400 font-medium">
-              Subscription #{subscription_id}
+              Recurring Payment #{subscription_id}
             </div>
             <span className={`px-2 py-1 rounded-full text-xs ${statusInfo.color}`}>
               {statusInfo.label}
@@ -131,7 +133,7 @@ import { SubscriptionDetailsModal } from './SubscriptionDetailsModal';
           </div>
         </div>
       </div>
-      
+
       <div className="grid grid-cols-2 gap-4 mb-3 text-sm">
         <div>
           <div className="text-gray-400">Amount</div>
@@ -163,7 +165,7 @@ import { SubscriptionDetailsModal } from './SubscriptionDetailsModal';
           <div className="text-xs text-blue-300">{priceConditionInfo.description}</div>
         </div>
       )}
-      
+
       <div className="flex justify-between items-center">
         <Button
           onClick={() => onViewDetails && onViewDetails(subscription_id)}
@@ -172,7 +174,7 @@ import { SubscriptionDetailsModal } from './SubscriptionDetailsModal';
         >
           <Eye className="w-4 h-4 mr-1" /> Details
         </Button>
-        
+
         <div className="flex gap-2">
           {/* Pending (0): show Approve -> Waiting -> Execute based on approvals */}
           {isPending && onApprove && !isApprovedByUser && (
@@ -193,12 +195,20 @@ import { SubscriptionDetailsModal } from './SubscriptionDetailsModal';
           )}
 
           {/* Pending state does not allow direct Execute; must be ACTIVE to execute per Move spec */}
-          
+
           {/* Active (1): Execute when due or approvals met, plus Pause and Cancel */}
           {isActive && (
             <>
-              {/* Show Execute when subscription is ACTIVE and not yet executed for the current cycle */}
-              {!isAtMaxPayments() && !isExecuted && onExecutePayment && (
+              {!isAtMaxPayments() && onExecutePayment && !isExecuted && (
+                <Button
+                  className="flex items-center px-3 py-1 text-sm bg-green-600 hover:bg-green-700 mr-2"
+                >
+                  <Play className="w-4 h-4 mr-1" /> Automate Payment (Coming Soon)
+                </Button>
+              )}
+              
+              {/* Show Execute when subscription is ACTIVE, not automated, and not yet executed for the current cycle */}
+              {!isAtMaxPayments() && onExecutePayment && !isAutomationRegistered && (
                 <Button
                   onClick={() => onExecutePayment(subscription_id)}
                   className="flex items-center px-3 py-1 text-sm bg-green-600 hover:bg-green-700 mr-2"
@@ -207,7 +217,7 @@ import { SubscriptionDetailsModal } from './SubscriptionDetailsModal';
                 </Button>
               )}
 
-              <Button 
+              <Button
                 onClick={() => onPause && onPause(subscription_id)}
                 variant="secondary"
                 className="flex items-center px-3 py-1 text-sm mr-2"
@@ -215,7 +225,7 @@ import { SubscriptionDetailsModal } from './SubscriptionDetailsModal';
                 <Pause className="w-4 h-4 mr-1" /> Pause
               </Button>
 
-              <Button 
+              <Button
                 onClick={() => onCancel && onCancel(subscription_id)}
                 className="flex items-center px-3 py-1 text-sm bg-red-600 hover:bg-red-700"
               >
@@ -224,16 +234,15 @@ import { SubscriptionDetailsModal } from './SubscriptionDetailsModal';
             </>
           )}
 
-          {/* Paused (2): Resume + Cancel */}
           {isPaused && (
             <>
-              <Button 
+              <Button
                 onClick={() => onResume && onResume(subscription_id)}
                 className="flex items-center px-3 py-1 text-sm bg-blue-600 hover:bg-blue-700 mr-2"
               >
                 <Play className="w-4 h-4 mr-1" /> Resume
               </Button>
-              <Button 
+              <Button
                 onClick={() => onCancel && onCancel(subscription_id)}
                 className="flex items-center px-3 py-1 text-sm bg-red-600 hover:bg-red-700"
               >
@@ -242,7 +251,6 @@ import { SubscriptionDetailsModal } from './SubscriptionDetailsModal';
             </>
           )}
 
-          {/* Cancelled (3): label only */}
           {isCancelled && (
             <div className="text-sm text-gray-400">Cancelled</div>
           )}
@@ -266,7 +274,6 @@ export const SubscriptionsList = ({ wallet }) => {
         error: null,
         statusInfo: null,
         operationType: 'subscription',
-        // Override success message for approve action
         successMessage: 'Subscription approved successfully!',
         successDescription: 'The subscription has been approved and will execute according to its schedule.'
       });
@@ -276,8 +283,6 @@ export const SubscriptionsList = ({ wallet }) => {
         wallet.address,
         subscriptionId,
         (progressUpdate) => {
-          // Prevent the approve flow from being rendered as 'Creating Subscription'
-          // Map generic 'submitting' stage to 'approving' for this operation so the modal shows correct title
           const mapped = { ...progressUpdate };
           if (mapped.stage === 'submitting') mapped.stage = 'approving';
           setTransactionProgress(prev => ({
@@ -322,11 +327,11 @@ export const SubscriptionsList = ({ wallet }) => {
     if (!subscriptionsData) {
       return [];
     }
-    
+
     // Handle direct array of subscriptions
     if (Array.isArray(subscriptionsData)) {
       const flattenedSubscriptions = [];
-      
+
       subscriptionsData.forEach((item) => {
         // Handle nested array structure like: [[{subscription1}, {subscription2}]]
         if (Array.isArray(item)) {
@@ -341,17 +346,17 @@ export const SubscriptionsList = ({ wallet }) => {
           flattenedSubscriptions.push(item);
         }
       });
-      
+
       return flattenedSubscriptions;
     }
-    
+
     return [];
   };
 
   // Load subscriptions from blockchain
   const loadSubscriptions = useCallback(async () => {
     if (!wallet?.address) return;
-    
+
     try {
       setLoading(true);
       const offset = page * pageSize;
@@ -566,7 +571,7 @@ export const SubscriptionsList = ({ wallet }) => {
       const amount = supraApi.parseSupraAmount(parseFloat(formData.amount));
       const intervalSeconds = parseInt(formData.interval);
       const maxPayments = parseInt(formData.maxPayments || 0);
-      
+
       // Parse price settings
       const priceSettings = {
         condition: parseInt(formData.priceCondition),
@@ -619,7 +624,7 @@ export const SubscriptionsList = ({ wallet }) => {
 
   const handleCloseProgress = () => {
     setTransactionProgress(prev => ({ ...prev, isOpen: false }));
-    
+
     if (transactionProgress.stage === 'success') {
       setTimeout(() => {
         loadSubscriptions();
@@ -630,9 +635,9 @@ export const SubscriptionsList = ({ wallet }) => {
   return (
     <>
       <Card>
-                <div className="flex justify-between items-center mb-4 sm:mb-6">
+        <div className="flex justify-between items-center mb-4 sm:mb-6">
           <h3 className="text-lg sm:text-xl font-bold text-white">Recurring Payments</h3>
-          <Button 
+          <Button
             onClick={() => setShowCreateModal(true)}
             className="hidden sm:flex items-center space-x-2 px-4 py-2 bg-blue-600 hover:bg-blue-700"
           >
@@ -659,7 +664,7 @@ export const SubscriptionsList = ({ wallet }) => {
             </Button>
           ))}
         </div>
-        
+
         {loading ? (
           <div className="text-center py-8">
             <div className="text-gray-400">Loading subscriptions...</div>
@@ -668,7 +673,7 @@ export const SubscriptionsList = ({ wallet }) => {
           <div className="space-y-4">
             {filteredSubscriptions.length > 0 ? (
               filteredSubscriptions.map((subscription) => (
-                <SubscriptionItem 
+                <SubscriptionItem
                   key={subscription.subscription_id}
                   {...subscription}
                   wallet={wallet}
@@ -687,7 +692,7 @@ export const SubscriptionsList = ({ wallet }) => {
                 icon={Calendar}
                 title="No Reccuring Payments"
                 description={
-                  filter === 'all' 
+                  filter === 'all'
                     ? "No recurring payments found. Create your first recurring payment to automate payments."
                     : `No ${filter} recurring payments found.`
                 }
@@ -727,7 +732,7 @@ export const SubscriptionsList = ({ wallet }) => {
       />
 
       {/* Mobile Floating Action Button */}
-      <MobileFloatingActionButton 
+      <MobileFloatingActionButton
         onClick={() => setShowCreateModal(true)}
         ariaLabel="New Recurring Payment"
       />
