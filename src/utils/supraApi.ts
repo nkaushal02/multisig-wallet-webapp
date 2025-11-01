@@ -1121,7 +1121,8 @@ class SupraMultiSigAPI {
         priceSettings.condition.toString(), // price_condition_type (u8)
         (priceSettings.condition === 3 ? priceSettings.minThreshold : priceSettings.threshold)?.toString() || '0', // price_threshold_min (u64)
         (priceSettings.condition === 3 ? priceSettings.maxThreshold : priceSettings.threshold)?.toString() || '0', // price_threshold_max (u64)  
-        priceSettings.tolerance?.toString() || '0' // price_tolerance_percent (u64)
+        priceSettings.tolerance?.toString() || '0', // price_tolerance_percent (u64)
+        true,
       ]
     };
 
@@ -1171,7 +1172,8 @@ class SupraMultiSigAPI {
       arguments: [
         walletAddress,
         subscriptionId.toString(),
-        currentPrice.toString()
+        currentPrice.toString(),
+        false
       ]
     };
 

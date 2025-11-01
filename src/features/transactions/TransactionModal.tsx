@@ -24,7 +24,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({ isOpen, onCl
       setFormData({ destination: '', amount: '', coinType: '0x1::supra_coin::SupraCoin', description: '' });
       onClose();
     } catch (error) {
-      // Error will be handled by parent component
+      console.error('Transaction submission failed:', error);
     } finally {
       setIsSubmitting(false);
     }

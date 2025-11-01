@@ -223,8 +223,6 @@ export class WalletManager {
     }
 
     try {
-      console.debug('[WalletManager] submitTransaction -> walletType=', this.currentWalletType);
-
       let result;
       if (this.currentWalletType === 'starkey') {
         const connectedAddress = this.getConnectedAddress();
@@ -238,10 +236,8 @@ export class WalletManager {
         throw new Error('Unsupported wallet type: ' + this.currentWalletType);
       }
 
-      console.debug('[WalletManager] submitTransaction result ->', result);
       return result;
     } catch (err) {
-      console.error('[WalletManager] submitTransaction error ->', err?.message || err);
       throw err;
     }
   }

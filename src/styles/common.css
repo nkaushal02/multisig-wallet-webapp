@@ -1,5 +1,3 @@
-/* ===== COLOR VARIABLES ===== */
-
 :root {
   /* Ribbit Vault Modern Dark Theme */
   --color-primary: #00ffa3;
@@ -884,7 +882,7 @@ html, body {
 /* ===== SIZING ===== */
 .w-full { width: 100%; }
 .h-full { height: 100%; }
-.min-h-screen { min-height: 100vh; }
+.min-h-screen { min-height: 110vh; }
 
 /* ===== BORDER RADIUS ===== */
 .rounded { border-radius: 0.25rem; }

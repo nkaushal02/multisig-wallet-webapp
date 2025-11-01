@@ -1,4 +1,3 @@
-import React from 'react';
 import { Modal, Button } from '../../components/ui';
 import { CheckCircle, Clock, ExternalLink, Loader2, Wallet, Coins, Shield, Users } from 'lucide-react';
 
@@ -15,7 +14,6 @@ export const WalletCreationProgressModal = ({
   const renderCelebrationAnimation = () => {
     return (
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        {/* Floating coins animation */}
         {[...Array(8)].map((_, i) => (
           <div
             key={i}

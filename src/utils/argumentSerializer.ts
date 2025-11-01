@@ -42,7 +42,7 @@ export class ArgumentSerializer {
             'vote_proposal': ['address', 'u64'],
             'execute_proposal': ['address', 'u64'],
             'initialize_subscriptions': ['address'],
-            'create_subscription': ['address', 'address', 'u64', 'u64', 'u64', 'vector<u8>', 'bool', 'u8', 'u64', 'u64', 'u64'],
+            'create_subscription': ['address', 'address', 'u64', 'u64', 'u64', 'vector<u8>', 'bool', 'u8', 'u64', 'u64', 'u64', 'bool'],
             'approve_subscription': ['address', 'u64'],
             'execute_payment': ['address', 'u64', 'u64'], // wallet_address, subscription_id, current_price
             'pause_subscription': ['address', 'u64'],
@@ -52,6 +52,7 @@ export class ArgumentSerializer {
             'get_active_subscriptions': ['address'],
             'get_all_subscriptions': ['address'],
             'get_price_feed': ['address', 'string'], // wallet_address, coin_type
+            'register_automation': ['address', 'u64', 'u64'],
         };
     }
 

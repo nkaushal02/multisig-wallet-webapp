@@ -176,8 +176,7 @@ export const MainApp: React.FC = () => {
             const readyRes = await supraApi.isWalletReady(walletAddr);
             if (readyRes.success && readyRes.data === true) {
               // Wallet ready
-              setWalletCreationProgress(prev => ({ ...prev, stage: 'ready' }));
-              // Persist wallet connection info in localStorage
+              // Keep modal in 'success' stage until user closes it
               if (result.wallet && result.wallet.address) {
                 // Persist walletType as 'EOA' by default
                 localStorage.setItem('walletType', 'EOA');
@@ -185,14 +184,8 @@ export const MainApp: React.FC = () => {
                 console.log('Persisted walletType: EOA', 'walletAddress:', result.wallet.address);
               }
               await refreshSelectedWallet();
-              window.location.href = '/';
               break;
             }
-            // update pending owner count if available
-            const pendingRes = await supraApi.getPendingInvitations(walletAddr).catch(() => ({ success: false }));
-            const anyPending = pendingRes as any;
-            const pendingCount = (anyPending && anyPending.success && Array.isArray(anyPending.data)) ? anyPending.data.filter(i => i.status === 0).length : 0;
-            setWalletCreationProgress(prev => ({ ...prev, stage: 'pending', pendingCount }));
             attempts++;
             await new Promise(r => setTimeout(r, 5000));
           }

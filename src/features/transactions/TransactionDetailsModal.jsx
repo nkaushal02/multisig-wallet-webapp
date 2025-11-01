@@ -23,7 +23,7 @@ export const TransactionDetailsModal = ({ transaction, isOpen, onClose }) => {
     : (transaction.executed ? supraApi.getSupraScanSearchUrl(transaction.tx_id) : null);
 
   const statusLabel = transaction.executed ? 'Executed' : (parseInt(transaction.confirmation_count || '0') >= (transaction.threshold || 0) ? 'Ready' : 'Pending');
-
+  
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
       <div className="bg-slate-800 rounded-lg border border-slate-600 w-full max-w-4xl max-h-[90vh] overflow-y-auto">

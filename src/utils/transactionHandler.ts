@@ -60,7 +60,6 @@ export async function executeTransaction({
       });
     }
 
-    // Wait for transaction confirmation using the existing waitForTransaction logic
     const confirmationResult = await rpcClient.checkTransactionStatus(txHash, (statusInfo: any) => {
       if (onProgressUpdate) {
         onProgressUpdate({

@@ -1,6 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
+import { useWalletConnection } from '../../hooks/useWalletConnection';
+import { useNavigate } from 'react-router-dom';
 
 export const WelcomeScreen = ({ onConnectWallet, onNavigate }) => {
+  const { walletConnected } = useWalletConnection();
+  const navigate = useNavigate();
   const shape1Ref = useRef<HTMLDivElement | null>(null);
   const shape2Ref = useRef<HTMLDivElement | null>(null);
 
@@ -126,7 +130,18 @@ export const WelcomeScreen = ({ onConnectWallet, onNavigate }) => {
               and institutions.
             </p>
             <div className="hero-buttons">
-              <button className="btn-primary" onClick={onConnectWallet}>Launch App</button>
+              <button
+                className="btn-primary"
+                onClick={() => {
+                  if (walletConnected) {
+                    navigate('/dashboard');
+                  } else {
+                    onConnectWallet();
+                  }
+                }}
+              >
+                Launch App
+              </button>
               <button className="btn-secondary" onClick={() => onNavigate && onNavigate('features')}>Learn More</button>
             </div>
           </div>
@@ -447,7 +462,11 @@ export const WelcomeScreen = ({ onConnectWallet, onNavigate }) => {
           </div>
           <h2>One ecosystem. Endless utility.</h2>
           <p className="ecosystem-description">Your Vault connects to Ribbit Wallet for instant transfers, SNS tagging signers and AI-powered portfolio insights via Ribbit's Finance Agent.</p>
-          <button className="btn-primary" onClick={onConnectWallet}>Connect Wallet</button>
+          {!walletConnected ? (
+            <button className="btn-primary" onClick={onConnectWallet}>Connect Wallet</button>
+          ) : (
+            <button className="btn-primary" onClick={() => navigate('/dashboard')}>Go to Dashboard</button>
+          )}
         </div>
     </section>
     </>

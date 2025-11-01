@@ -37,7 +37,6 @@ export const CreateWalletModal = ({ isOpen, onClose, onSubmit, connectedAddress 
 
   const handleSubmit = () => {
     onSubmit(formData);
-    // Reset form with connected address as first owner
     const initialOwners = connectedAddress ? [connectedAddress] : [''];
     setFormData({ owners: initialOwners, threshold: '2', transferLimit: '5000', seed: '' });
     onClose();

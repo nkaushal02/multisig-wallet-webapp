@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
-import { Shield, Copy, LogOut, Menu, X, FileText, HelpCircle, Lock, User } from 'lucide-react';
+import { Shield, Copy, LogOut, Menu, X, FileText, HelpCircle, Lock, User, Home } from 'lucide-react';
 import { Button } from '../ui';
 import { WalletConnectModal } from '../../features/wallet/WalletConnectModal';
 import { NetworkSelector } from '../ui/NetworkSelector';
@@ -246,7 +246,7 @@ export const Header: React.FC<HeaderProps> = ({
                     </button>
                   </div>
                   <Button onClick={() => handleNavigation('dashboard')} variant="primary" size="sm" className="flex items-center space-x-2">
-                    <FileText className="w-4 h-4" />
+                    <Home className="w-4 h-4" />
                     <span>Dashboard</span>
                   </Button>
                   <Button onClick={handleDisconnectWallet} variant="danger" size="sm" className="flex items-center space-x-2">
@@ -271,6 +271,13 @@ export const Header: React.FC<HeaderProps> = ({
                     <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-green-400 rounded-full animate-pulse"></div>
                     <WalletIcon type={effectiveSelectedWalletType} className="w-4 h-4" />
                   </div>
+                  <button
+                    onClick={() => handleNavigation('dashboard')}
+                    className="p-1.5 sm:p-2 text-white"
+                    aria-label="Go to Dashboard"
+                  >
+                    <Home className="w-5 h-5 sm:w-6 sm:h-6" />
+                  </button>
                 </>
               )}
               <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="p-1.5 sm:p-2 rounded-lg text-white hover:bg-white/10 transition">

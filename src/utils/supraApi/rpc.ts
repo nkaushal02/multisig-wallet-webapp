@@ -60,7 +60,6 @@ export class SupraRpcClient {
 
   async checkTransactionStatus(txHash, onStatusUpdate = null) {
     try {
-      // Reuse the simpler waitForTransaction logic
       const waitResult = await this.waitForTransaction(txHash);
       
       let explorerUrl = '';

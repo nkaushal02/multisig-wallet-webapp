@@ -112,17 +112,14 @@ export const useWalletConnection = () => {
   };
 
   const submitTransaction = async (payload) => {
-    console.debug('[useWalletConnection] submitTransaction called, walletConnected=', walletConnected, 'signer=', signer);
     if (!walletConnected || !signer) {
       throw new Error('No wallet connected');
     }
 
     try {
       const res = await walletManager.submitTransaction(payload);
-      console.debug('[useWalletConnection] submitTransaction result=', res);
       return res;
     } catch (err) {
-      console.error('[useWalletConnection] submitTransaction error=', err?.message || err);
       throw err;
     }
   };
@@ -130,7 +127,6 @@ export const useWalletConnection = () => {
   // Listen for wallet changes (account switches, disconnections)
   useEffect(() => {
     const handleWalletChange = () => {
-      console.debug('[useWalletConnection] wallet change event detected - rechecking connections');
       checkWalletConnections();
     };
 
