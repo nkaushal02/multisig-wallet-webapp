@@ -52,7 +52,7 @@ export const MainApp: React.FC = () => {
   const [showCreateWallet, setShowCreateWallet] = useState(false);
   const [showTransactionModal, setShowTransactionModal] = useState(false);
   const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
-  const [refreshHeader, setRefreshHeader] = useState(false);
+  const [, setRefreshHeader] = useState(false);
 
   const [transactionProgress, setTransactionProgress] = useState({
     isOpen: false,
