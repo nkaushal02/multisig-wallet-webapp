@@ -116,11 +116,11 @@ export const FAQPage = () => {
             Can't find what you're looking for? Our support team is here to help.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <button className="px-6 py-3 bg-[#43AA0B] hover:bg-[#378F09] text-white rounded-lg font-medium transition">
+            <button
+              className="px-6 py-3 bg-[#43AA0B] hover:bg-[#378F09] text-white rounded-lg font-medium transition"
+              onClick={() => window.open('https://discord.gg/c3cfQwx8', '_blank')}
+            >
               Contact Support
-            </button>
-            <button className="px-6 py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-lg font-medium transition">
-              View Documentation
             </button>
           </div>
         </Card>

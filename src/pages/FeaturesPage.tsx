@@ -550,7 +550,7 @@ export const FeaturesPage = () => {
               </div>
               
               <Card className="p-6">
-                <h4 className="text-lg font-bold text-white mb-4">Notification Timeline</h4>
+                <h4 className="text-lg font-bold text-white mb-4">Notification Timeline (Coming Soon)</h4>
                 <div className="space-y-3">
                   <div className="flex justify-between items-center">
                     <span className="text-gray-300">Immediate Alert</span>

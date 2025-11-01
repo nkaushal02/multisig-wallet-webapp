@@ -154,35 +154,35 @@ export const TransactionsList = ({ transactions = [], wallet, onConfirm, onExecu
   const [isLoading, setIsLoading] = useState(false);
   const [hasNextPage, setHasNextPage] = useState(false);
 
-  const parseTransactions = (transactionsData) => {
-    if (!transactionsData) {
-      return [];
-    }
-    
-    // Handle direct array of transactions
-    if (Array.isArray(transactionsData)) {
-      const flattenedTransactions = [];
-      
-      transactionsData.forEach((item) => {
-        // Handle nested array structure like: [[{tx1}, {tx2}]]
-        if (Array.isArray(item)) {
-          item.forEach((transaction) => {
-            if (transaction && typeof transaction === 'object') {
-              flattenedTransactions.push(transaction);
-            }
-          });
-        }
-        // Handle direct transaction objects: [{tx1}, {tx2}]
-        else if (item && typeof item === 'object') {
-          flattenedTransactions.push(item);
-        }
-      });
-      
-      return flattenedTransactions;
-    }
-    
-    return [];
-  };
+  // const parseTransactions = (transactionsData) => {
+  //   if (!transactionsData) {
+  //     return [];
+  //   }
+  //   
+  //   // Handle direct array of transactions
+  //   if (Array.isArray(transactionsData)) {
+  //     const flattenedTransactions = [];
+  //     
+  //     transactionsData.forEach((item) => {
+  //       // Handle nested array structure like: [[{tx1}, {tx2}]]
+  //       if (Array.isArray(item)) {
+  //         item.forEach((transaction) => {
+  //           if (transaction && typeof transaction === 'object') {
+  //             flattenedTransactions.push(transaction);
+  //           }
+  //         });
+  //       }
+  //       // Handle direct transaction objects: [{tx1}, {tx2}]
+  //       else if (item && typeof item === 'object') {
+  //         flattenedTransactions.push(item);
+  //       }
+  //     });
+  //     
+  //     return flattenedTransactions;
+  //   }
+  //   
+  //   return [];
+  // };
 
   // Load all transactions with pagination
   const loadAllTransactions = useCallback(async (page = 0) => {
