@@ -119,7 +119,7 @@ export const WalletConnectModal = ({ isOpen, onClose, onConnect, isConnecting, o
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-3">
                       <div className={`w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center ${wallet.id === 'starkey'
-                        ? 'bg-[#43AA0B]/30 border border-[#43AA0B]/40'
+                        ? 'bg-[#00ffa3]/30 border border-[#43AA0B]/40'
                         : 'bg-slate-600/50 border border-slate-600'
                         }`}>
                         <img

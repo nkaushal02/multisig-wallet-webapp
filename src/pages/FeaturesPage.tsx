@@ -112,7 +112,7 @@ const TimelockCountdown = ({ hoursLeft }) => {
   const seconds = timeLeft % 60;
   
   return (
-    <div className="flex items-center space-x-4 p-4 bg-[#43AA0B]/10 rounded-lg border border-[#43AA0B]/30">
+    <div className="flex items-center space-x-4 p-4 bg-[#00ffa3]/10 rounded-lg border border-[#43AA0B]/30">
       <Clock className="w-8 h-8 text-[#43AA0B]" />
       <div>
         <div className="text-2xl font-mono text-white">
@@ -498,8 +498,8 @@ export const FeaturesPage = () => {
               <Card className="p-6">
                 <h4 className="text-lg font-bold text-white mb-4">Timelock Flow</h4>
                 <div className="space-y-4">
-                  <div className="flex items-center space-x-4 p-3 bg-[#43AA0B]/10 rounded-lg">
-                    <div className="w-8 h-8 bg-[#43AA0B] text-white rounded-full flex items-center justify-center text-sm font-bold">1</div>
+                  <div className="flex items-center space-x-4 p-3 bg-[#00ffa3]/10 rounded-lg">
+                    <div className="w-8 h-8 bg-[#00ffa3] text-white rounded-full flex items-center justify-center text-sm font-bold">1</div>
                     <div>
                       <div className="text-white font-medium">Transaction Submitted</div>
                       <div className="text-sm text-gray-400">Large amount detected, timelock activated</div>

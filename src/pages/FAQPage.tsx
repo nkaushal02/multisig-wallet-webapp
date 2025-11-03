@@ -117,7 +117,7 @@ export const FAQPage = () => {
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <button
-              className="px-6 py-3 bg-[#43AA0B] hover:bg-[#378F09] text-white rounded-lg font-medium transition"
+              className="px-6 py-3 bg-[#00ffa3] hover:bg-[#378F09] text-white rounded-lg font-medium transition"
               onClick={() => window.open('https://discord.gg/c3cfQwx8', '_blank')}
             >
               Contact Support

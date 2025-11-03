@@ -29,7 +29,7 @@ export const CookiesConsent = () => {
         </span>
         <button
           onClick={acceptCookies}
-          className="mt-4 md:mt-0 px-8 py-3 rounded-2xl bg-[#43AA0B] text-white text-lg font-bold shadow-lg hover:bg-green-600 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-green-400"
+          className="mt-4 md:mt-0 px-8 py-3 rounded-2xl bg-[#00ffa3] text-white text-lg font-bold shadow-lg hover:bg-green-600 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-green-400"
         >
           Accept
         </button>

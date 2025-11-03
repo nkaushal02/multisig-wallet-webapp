@@ -253,7 +253,7 @@ export const TransactionProgressModal: React.FC<TransactionProgressModalProps> =
                   </div>
                   <div className="w-full bg-slate-600 rounded-full h-2 mt-2">
                     <div 
-                      className="bg-[#43AA0B] h-2 rounded-full transition-all duration-300"
+                      className="bg-[#00ffa3] h-2 rounded-full transition-all duration-300"
                       style={{ width: `${(statusInfo.attempt / statusInfo.maxAttempts) * 100}%` }}
                     ></div>
                   </div>

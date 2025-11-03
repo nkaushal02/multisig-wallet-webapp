@@ -166,16 +166,16 @@ const SubscriptionItem = ({
         </div>
       )}
 
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
         <Button
           onClick={() => onViewDetails && onViewDetails(subscription_id)}
           variant="secondary"
-          className="flex items-center px-3 py-1 text-sm"
+          className="flex items-center px-3 py-1 text-sm w-full sm:w-auto"
         >
           <Eye className="w-4 h-4 mr-1" /> Details
         </Button>
 
-        <div className="flex gap-2">
+        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
           {/* Pending (0): show Approve -> Waiting -> Execute based on approvals */}
           {isPending && onApprove && !isApprovedByUser && (
             <Button
@@ -201,7 +201,7 @@ const SubscriptionItem = ({
             <>
               {!isAtMaxPayments() && onExecutePayment && !isExecuted && (
                 <Button
-                  className="flex items-center px-3 py-1 text-sm bg-green-600 hover:bg-green-700 mr-2"
+                  className="flex items-center px-3 py-1 text-sm bg-green-600 hover:bg-green-700 w-full sm:w-auto"
                 >
                   <Play className="w-4 h-4 mr-1" /> Automate Payment (Coming Soon)
                 </Button>
@@ -211,7 +211,7 @@ const SubscriptionItem = ({
               {!isAtMaxPayments() && onExecutePayment && !isAutomationRegistered && (
                 <Button
                   onClick={() => onExecutePayment(subscription_id)}
-                  className="flex items-center px-3 py-1 text-sm bg-green-600 hover:bg-green-700 mr-2"
+                  className="flex items-center px-3 py-1 text-sm bg-green-600 hover:bg-green-700 w-full sm:w-auto"
                 >
                   <Play className="w-4 h-4 mr-1" /> Execute Payment
                 </Button>
@@ -220,14 +220,14 @@ const SubscriptionItem = ({
               <Button
                 onClick={() => onPause && onPause(subscription_id)}
                 variant="secondary"
-                className="flex items-center px-3 py-1 text-sm mr-2"
+                className="flex items-center px-3 py-1 text-sm w-full sm:w-auto"
               >
                 <Pause className="w-4 h-4 mr-1" /> Pause
               </Button>
 
               <Button
                 onClick={() => onCancel && onCancel(subscription_id)}
-                className="flex items-center px-3 py-1 text-sm bg-red-600 hover:bg-red-700"
+                className="flex items-center px-3 py-1 text-sm bg-red-600 hover:bg-red-700 w-full sm:w-auto"
               >
                 <Square className="w-4 h-4 mr-1" /> Cancel
               </Button>

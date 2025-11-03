@@ -141,7 +141,6 @@ export class RibbitWalletHandler {
 
             let txHash = null;
             if (response) {
-                // Try different possible hash property names
                 txHash = response.txHash || response.hash || response.transactionHash || response.tx_hash;
                 
                 if (!txHash) {

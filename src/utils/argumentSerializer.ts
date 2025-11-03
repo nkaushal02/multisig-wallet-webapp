@@ -52,7 +52,7 @@ export class ArgumentSerializer {
             'get_active_subscriptions': ['address'],
             'get_all_subscriptions': ['address'],
             'get_price_feed': ['address', 'string'], // wallet_address, coin_type
-            'register_automation': ['address', 'u64', 'u64'],
+            'register_automation': ['address', 'u64', 'u64'], // wallet_address, subscription_id, automation_id
         };
     }
 
@@ -129,7 +129,6 @@ export class ArgumentSerializer {
                     return BCS.bcsSerializeStr(String(arg));
 
                 default:
-                                        // Auto-detect
                     if (Array.isArray(arg) && arg.length > 0 && typeof arg[0] === 'string' && arg[0].startsWith('0x')) {
                         const uint8Arrays = arg.map(addr => {
                             return new HexString(normalizeHexString(addr)).toUint8Array();
