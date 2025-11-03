@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { ChevronDown, Globe } from 'lucide-react';
 import { getCurrentNetwork, setCurrentNetwork } from '../../utils/supraConfig';
 
-export const NetworkSelector = ({ onNetworkChange }) => {
+export const NetworkSelector = ({ onNetworkChange, iconOnly = false }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedNetwork, setSelectedNetwork] = useState(getCurrentNetwork());
   const [isSwitching, setIsSwitching] = useState(false);
@@ -68,9 +68,22 @@ export const NetworkSelector = ({ onNetworkChange }) => {
     if (!isOpen || !buttonRef.current) return;
     const rect = buttonRef.current.getBoundingClientRect();
     const top = rect.bottom + window.scrollY + 8;
-    const left = rect.left + window.scrollX;
-    setDropdownStyle({ top, left, minWidth: 192 });
-  }, [isOpen]);
+    let left = rect.left + window.scrollX;
+    // If iconOnly (mobile), try to center or left-align dropdown under globe
+    if (iconOnly) {
+      // Center dropdown horizontally relative to button, but keep within viewport
+      const dropdownWidth = 220; // px, matches minWidth below
+      left = rect.left + rect.width / 2 - dropdownWidth / 2 + window.scrollX;
+      // Clamp to viewport left edge
+      left = Math.max(8, left);
+      // Clamp to viewport right edge
+      const maxLeft = window.innerWidth - dropdownWidth - 8;
+      left = Math.min(left, maxLeft);
+      setDropdownStyle({ top, left, minWidth: dropdownWidth });
+    } else {
+      setDropdownStyle({ top, left, minWidth: 192 });
+    }
+  }, [isOpen, iconOnly]);
 
   const dropdown = isOpen ? (
     <>
@@ -110,19 +123,23 @@ export const NetworkSelector = ({ onNetworkChange }) => {
   ) : null;
 
   return (
-    <div className="relative">
+    <div className={`${iconOnly ? 'mw-100' : 'relative'}`}>
       <button
         ref={buttonRef}
         onClick={() => setIsOpen(!isOpen)}
         disabled={isSwitching}
-        className={`flex items-center space-x-2 px-3 py-2 rounded-lg bg-slate-800/50 border border-slate-700 hover:border-slate-600 transition text-sm ${isSwitching ? 'opacity-50 cursor-not-allowed' : ''}`}
+        className={`flex items-center mw-100 mr-2 ${iconOnly ? '' : 'space-x-2 px-3 py-2 bg-slate-800/50 border border-slate-700 rounded-lg hover:border-slate-600 transition text-sm'} ${isSwitching ? 'opacity-50 cursor-not-allowed' : ''}`}
       >
-        <Globe className={`w-4 h-4 ${isSwitching ? 'animate-spin' : ''}`} style={{ color: currentNetworkConfig?.color }} />
-        <span className="text-white">
-          {isSwitching ? 'Switching...' : currentNetworkConfig?.name}
-        </span>
-        {!isSwitching && (
-          <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        <Globe className={`w-5 h-5 ${isSwitching ? 'animate-spin' : ''}`} style={{ color: currentNetworkConfig?.color }} />
+        {!iconOnly && (
+          <>
+            <span className="text-white">
+              {isSwitching ? 'Switching...' : currentNetworkConfig?.name}
+            </span>
+            {!isSwitching && (
+              <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+            )}
+          </>
         )}
       </button>
       {typeof document !== 'undefined' && createPortal(dropdown, document.body)}

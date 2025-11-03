@@ -2726,4 +2726,8 @@ body {
   .footer{
     display: none;
   }
+
+  .mw-100{
+    min-width: auto;
+  }
 }

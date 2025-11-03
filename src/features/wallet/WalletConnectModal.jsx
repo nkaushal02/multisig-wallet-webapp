@@ -54,7 +54,7 @@ export const WalletConnectModal = ({ isOpen, onClose, onConnect, isConnecting, o
 
   return (
     <Modal isOpen={isOpen} onClose={onClose}>
-      <div className="bg-black rounded-2xl p-8 max-w-md w-full mx-4 border border-[rgba(0,255,163,0.3)] shadow-2xl">
+      <div className="bg-black rounded-2xl p-8 max-w-md w-full border border-[rgba(0,255,163,0.3)] shadow-2xl">
         <h2 className="text-2xl font-bold text-white mb-6">Connect Wallet</h2>
         <p className="text-gray-400 mb-6">Choose your preferred wallet to connect</p>
 

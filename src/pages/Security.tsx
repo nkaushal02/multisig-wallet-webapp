@@ -46,26 +46,6 @@ export default function Security() {
             <li><b>Static analysis (ESLint):</b> No critical vulnerabilities or code smells detected.</li>
           </ul>
           <div className="mt-6 text-green-400 font-semibold">This project is continuously monitored for security, privacy, and code quality best practices.</div>
-
-          <div className="mt-8">
-            <div className="text-white font-bold mb-2 flex items-center gap-2">
-              <CheckCircle className="w-5 h-5 text-green-400" /> Verified by:
-            </div>
-            <ul className="flex flex-wrap gap-4 text-gray-200 text-base font-medium">
-              <li className="bg-slate-700/60 px-4 py-2 rounded-lg border border-green-700 flex items-center gap-2">
-                <img src="https://avatars.githubusercontent.com/u/9919?s=32" alt="GitHub" className="w-6 h-6 rounded-full" /> GitHub Copilot (AI Review)
-              </li>
-              <li className="bg-slate-700/60 px-4 py-2 rounded-lg border border-green-700 flex items-center gap-2">
-                <img src="https://upload.wikimedia.org/wikipedia/commons/7/7e/SonarQube_logo.png" alt="SonarQube" className="w-6 h-6 rounded-full bg-white" /> SonarQube Static Analysis
-              </li>
-              <li className="bg-slate-700/60 px-4 py-2 rounded-lg border border-green-700 flex items-center gap-2">
-                <img src="https://avatars.githubusercontent.com/u/69631?s=32" alt="MetaMask" className="w-6 h-6 rounded-full" /> MetaMask Wallet Security
-              </li>
-              <li className="bg-slate-700/60 px-4 py-2 rounded-lg border border-green-700 flex items-center gap-2">
-                <img src="https://avatars.githubusercontent.com/u/69631?s=32" alt="OpenZeppelin" className="w-6 h-6 rounded-full" /> OpenZeppelin Best Practices
-              </li>
-            </ul>
-          </div>
         </Card>
       </section>
 
