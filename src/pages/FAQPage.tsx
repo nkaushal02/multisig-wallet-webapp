@@ -9,7 +9,7 @@ const FAQItem = ({ question, answer, isOpen, onClick }) => (
     <div onClick={onClick} className="flex items-center justify-between">
       <h3 className="text-lg font-semibold text-white pr-4">{question}</h3>
       {isOpen ? (
-        <ChevronUp className="w-5 h-5 text-[#43AA0B] flex-shrink-0" />
+        <ChevronUp className="w-5 h-5 text-[#00d68f] flex-shrink-0" />
       ) : (
         <ChevronDown className="w-5 h-5 text-gray-400 flex-shrink-0" />
       )}
@@ -88,7 +88,7 @@ export const FAQPage = () => {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
           <div className="text-center mb-12">
-            <HelpCircle className="w-12 h-12 sm:w-16 sm:h-16 text-[#43AA0B] mx-auto mb-6" />
+            <HelpCircle className="w-12 h-12 sm:w-16 sm:h-16 text-[#00d68f] mx-auto mb-6" />
             <h1 className="text-3xl sm:text-4xl font-bold text-white mb-4">
               Frequently Asked Questions
             </h1>

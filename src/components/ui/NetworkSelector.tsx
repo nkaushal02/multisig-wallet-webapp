@@ -10,7 +10,7 @@ export const NetworkSelector = ({ onNetworkChange, iconOnly = false }) => {
 
   const networks = [
     { key: 'TESTNET', name: 'Supra Testnet', color: '#F59E0B' },
-    { key: 'MAINNET', name: 'Supra Mainnet', color: '#10B981' },
+    // { key: 'MAINNET', name: 'Supra Mainnet', color: '#10B981' },
   ];
 
   const currentNetworkConfig = networks.find(n => n.key === selectedNetwork);

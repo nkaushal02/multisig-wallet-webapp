@@ -26,20 +26,20 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
 
             {/* Navigation Sections */}
             <div className="footer-section">
+              <h4>Resources</h4>
+              <a href="/features">Features</a>
+              <a href="/documentation">Documentation</a>
+              <a href="/security">Security</a>
+            </div>
+            <div className="footer-section">
               <h4>Company</h4>
               <a href="/terms">Terms</a>
               <a href="/privacy">Privacy Policy</a>
             </div>
-            
             <div className="footer-section">
               <h4>Support</h4>
-              <a href="/features">Features</a>
               <a href="/faq">FAQ</a>
-            </div>
-            <div className="footer-section">
-              <h4>Resources</h4>
               <a href="https://discord.com/invite/PQ96y6S9aS">Join Discord</a>
-              <a href="/security">Security</a>
             </div>
           </div>
 

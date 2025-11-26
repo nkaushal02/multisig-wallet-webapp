@@ -8,10 +8,10 @@ export default function Security() {
     <div className="min-h-screen bg-gradient-to-br via-green-900 to-slate-900">
   <Header currentPage="security" />
 
-      <section className="py-8 sm:py-16 px-2 sm:px-6 lg:px-8">
+      <section className="sm:py-16 px-2 sm:px-6 lg:px-8">
         <div className="max-w-5xl mx-auto text-center mb-8 sm:mb-12">
-          <div className="inline-flex items-center justify-center bg-gradient-to-r from-[#43AA0B]/20 to-green-500/20 rounded-full p-2 sm:p-4 mb-4 sm:mb-6">
-            <Shield className="w-8 h-8 sm:w-12 sm:h-12 text-[#43AA0B]" />
+          <div className="inline-flex items-center justify-center bg-gradient-to-r from-[#00d68f]/20 to-green-500/20 rounded-full p-2 sm:p-4 mb-4 sm:mb-6">
+            <Shield className="w-8 h-8 sm:w-12 sm:h-12 text-[#00d68f]" />
           </div>
           <h1 className="text-2xl sm:text-5xl font-bold text-white mb-2 sm:mb-4">Security, Privacy & Code Quality Report</h1>
           <p className="text-base sm:text-xl text-gray-400 max-w-xs sm:max-w-2xl mx-auto">
@@ -21,7 +21,7 @@ export default function Security() {
       </section>
 
       <section className="max-w-5xl mx-auto mb-16 px-4">
-        <Card className="bg-slate-800/80 border border-[#43AA0B]/30 shadow-xl p-8 mb-8">
+        <Card className="shadow-xl p-8 mb-8">
           <h3 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
             <CheckCircle className="w-6 h-6 text-green-400" /> Verified Protections
           </h3>

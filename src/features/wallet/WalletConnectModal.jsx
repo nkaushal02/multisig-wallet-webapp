@@ -44,7 +44,7 @@ export const WalletConnectModal = ({ isOpen, onClose, onConnect, isConnecting, o
         <div className="bg-gradient-to-br via-green-900 to-slate-900 rounded-2xl p-8 max-w-md w-full mx-4 border border-[rgba(0,255,163,0.3)] shadow-2xl">
           <h2 className="text-2xl font-bold text-white mb-6">Connect Wallet</h2>
           <div className="flex items-center justify-center py-8">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#43AA0B]"></div>
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#00d68f]"></div>
             <span className="ml-3 text-gray-400">Detecting wallets...</span>
           </div>
         </div>
@@ -65,7 +65,7 @@ export const WalletConnectModal = ({ isOpen, onClose, onConnect, isConnecting, o
               onClick={() => handleConnect(wallet.id)}
               disabled={isConnecting}
               className={`w-full p-6 rounded-xl text-white flex items-center justify-between transition transform hover:scale-105 disabled:opacity-50 border shadow-lg ${wallet.id === 'starkey'
-                ? 'bg-gradient-to-r from-[#f64ccc] to-[#f8a762] border-[#43AA0B]/30 hover:border-[#43AA0B]/50'
+                ? 'bg-gradient-to-r from-[#f64ccc] to-[#f8a762] border-[#00d68f]/30 hover:border-[#00d68f]/50'
                 : 'bg-gradient-to-r via-slate-800 to-black border-slate-600 hover:border-slate-500'
                 }`}
             >
@@ -112,14 +112,14 @@ export const WalletConnectModal = ({ isOpen, onClose, onConnect, isConnecting, o
                   key={wallet.id}
                   onClick={() => handleInstall(wallet)}
                   className={`w-full p-4 rounded-xl border transition-all duration-200 group opacity-60 hover:opacity-100 ${wallet.id === 'starkey'
-                    ? 'bg-gradient-to-r from-[#43AA0B]/20 to-[#2E7D07]/20 border-[#43AA0B]/30 hover:border-[#43AA0B]/50'
+                    ? 'bg-gradient-to-r from-[#00d68f]/20 to-[#2E7D07]/20 border-[#00d68f]/30 hover:border-[#00d68f]/50'
                     : 'bg-gradient-to-r from-slate-800/50 to-slate-900/50 border-slate-600 hover:border-slate-500'
                     }`}
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-3">
                       <div className={`w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center ${wallet.id === 'starkey'
-                        ? 'bg-[#00ffa3]/30 border border-[#43AA0B]/40'
+                        ? 'bg-[#00ffa3]/30 border border-[#00d68f]/40'
                         : 'bg-slate-600/50 border border-slate-600'
                         }`}>
                         <img

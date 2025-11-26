@@ -23,9 +23,9 @@ export const CookiesConsent = () => {
 
   return (
     <div className="fixed bottom-0 left-0 w-full flex justify-center z-50 pb-8">
-      <div className="bg-slate-900/95 border-2 border-[#43AA0B]/60 shadow-2xl rounded-3xl px-10 py-8 flex flex-col md:flex-row items-center gap-6 max-w-2xl w-full mx-4 animate-fadeIn">
+      <div className="bg-slate-900/95 border-2 border-[#00d68f]/60 shadow-2xl rounded-3xl px-10 py-8 flex flex-col md:flex-row items-center gap-6 max-w-2xl w-full mx-4 animate-fadeIn">
         <span className="text-gray-100 text-lg md:text-xl leading-relaxed text-center md:text-left">
-          <strong className="text-[#43AA0B]">We use cookies</strong> to enhance your experience and analyze traffic (analytics). By clicking <b>Accept</b>, you consent to our use of analytics cookies. Read our <a href="/privacy" className="underline text-[#43AA0B] hover:text-green-400 font-semibold">Privacy Policy</a>.
+          <strong className="text-[#00d68f]">We use cookies</strong> to enhance your experience and analyze traffic (analytics). By clicking <b>Accept</b>, you consent to our use of analytics cookies. Read our <a href="/privacy" className="underline text-[#00d68f] hover:text-green-400 font-semibold">Privacy Policy</a>.
         </span>
         <button
           onClick={acceptCookies}

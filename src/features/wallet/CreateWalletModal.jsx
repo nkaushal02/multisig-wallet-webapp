@@ -59,7 +59,7 @@ export const CreateWalletModal = ({ isOpen, onClose, onSubmit, connectedAddress 
                     className={`w-full px-4 py-3 border rounded-lg text-white focus:outline-none ${
                       index === 0 && connectedAddress 
                         ? 'bg-slate-600 border-slate-500 cursor-not-allowed' 
-                        : 'bg-slate-700 border-slate-600 focus:border-[#43AA0B]'
+                        : 'bg-slate-700 border-slate-600 focus:border-[#00d68f]'
                     }`}
                     value={owner}
                     onChange={(e) => updateOwner(index, e.target.value)}
@@ -84,7 +84,7 @@ export const CreateWalletModal = ({ isOpen, onClose, onSubmit, connectedAddress 
             ))}
             <button
               onClick={addOwner}
-              className="w-full px-4 py-2 text-[#43AA0B] bg-[rgba(0,255,163,0.2)] border border-[rgba(0,255,163,0.3)] rounded-lg transition flex items-center justify-center space-x-2 hover:bg-[rgba(0,255,163,0.3)]"
+              className="w-full px-4 py-2 text-[#00d68f] bg-[rgba(0,255,163,0.2)] border border-[rgba(0,255,163,0.3)] rounded-lg transition flex items-center justify-center space-x-2 hover:bg-[rgba(0,255,163,0.3)]"
             >
               <Plus className="w-4 h-4" />
               <span>Add Owner</span>

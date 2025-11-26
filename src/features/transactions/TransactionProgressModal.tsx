@@ -197,7 +197,7 @@ export const TransactionProgressModal: React.FC<TransactionProgressModalProps> =
       case 'submitting':
         return (
           <div className="text-center py-8">
-            <Loader2 className="w-16 h-16 text-[#43AA0B] mx-auto mb-4 animate-spin" />
+            <Loader2 className="w-16 h-16 text-[#00d68f] mx-auto mb-4 animate-spin" />
             <h3 className="text-xl font-bold text-white mb-2">{title || content.title}</h3>
             <p className="text-gray-400 mb-4">{content.description}</p>
           </div>
@@ -206,7 +206,7 @@ export const TransactionProgressModal: React.FC<TransactionProgressModalProps> =
       case 'voting':
         return (
           <div className="text-center py-8">
-            <Loader2 className="w-16 h-16 text-[#43AA0B] mx-auto mb-4 animate-spin" />
+            <Loader2 className="w-16 h-16 text-[#00d68f] mx-auto mb-4 animate-spin" />
             <h3 className="text-xl font-bold text-white mb-2">{title || content.title}</h3>
             <p className="text-gray-400 mb-4">{content.description}</p>
           </div>
@@ -215,7 +215,7 @@ export const TransactionProgressModal: React.FC<TransactionProgressModalProps> =
       case 'executing':
         return (
           <div className="text-center py-8">
-            <Loader2 className="w-16 h-16 text-[#43AA0B] mx-auto mb-4 animate-spin" />
+            <Loader2 className="w-16 h-16 text-[#00d68f] mx-auto mb-4 animate-spin" />
             <h3 className="text-xl font-bold text-white mb-2">{title || content.title}</h3>
             <p className="text-gray-400 mb-4">{content.description}</p>
           </div>
@@ -223,7 +223,7 @@ export const TransactionProgressModal: React.FC<TransactionProgressModalProps> =
         case 'approving':
           return (
             <div className="text-center py-8">
-              <Loader2 className="w-16 h-16 text-[#43AA0B] mx-auto mb-4 animate-spin" />
+              <Loader2 className="w-16 h-16 text-[#00d68f] mx-auto mb-4 animate-spin" />
               <h3 className="text-xl font-bold text-white mb-2">{title || content.title}</h3>
               <p className="text-gray-400 mb-4">{content.description}</p>
             </div>
@@ -231,7 +231,7 @@ export const TransactionProgressModal: React.FC<TransactionProgressModalProps> =
         case 'executing_payment':
           return (
             <div className="text-center py-8">
-              <Loader2 className="w-16 h-16 text-[#43AA0B] mx-auto mb-4 animate-spin" />
+              <Loader2 className="w-16 h-16 text-[#00d68f] mx-auto mb-4 animate-spin" />
               <h3 className="text-xl font-bold text-white mb-2">{title || content.title}</h3>
               <p className="text-gray-400 mb-4">{content.description}</p>
             </div>
@@ -240,7 +240,7 @@ export const TransactionProgressModal: React.FC<TransactionProgressModalProps> =
       case 'confirming':
         return (
           <div className="text-center py-8">
-            <Loader2 className="w-16 h-16 text-[#43AA0B] mx-auto mb-4 animate-spin" />
+            <Loader2 className="w-16 h-16 text-[#00d68f] mx-auto mb-4 animate-spin" />
             <h3 className="text-xl font-bold text-white mb-2">{content.title}</h3>
             <p className="text-gray-400 mb-4">{content.description}</p>
             
@@ -249,7 +249,7 @@ export const TransactionProgressModal: React.FC<TransactionProgressModalProps> =
                 <div className="bg-slate-700/50 rounded-lg p-3 mb-3">
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-400">Status Check:</span>
-                    <span className="text-[#43AA0B]">{statusInfo.attempt}/{statusInfo.maxAttempts}</span>
+                    <span className="text-[#00d68f]">{statusInfo.attempt}/{statusInfo.maxAttempts}</span>
                   </div>
                   <div className="w-full bg-slate-600 rounded-full h-2 mt-2">
                     <div 
@@ -264,7 +264,7 @@ export const TransactionProgressModal: React.FC<TransactionProgressModalProps> =
             {txHash && (
               <div className="bg-slate-700/50 rounded-lg p-4 mb-4">
                 <p className="text-sm text-gray-400 mb-2">Transaction Hash:</p>
-                <p className="text-sm font-mono text-[#43AA0B] break-all">{txHash}</p>
+                <p className="text-sm font-mono text-[#00d68f] break-all">{txHash}</p>
               </div>
             )}
           </div>
@@ -284,7 +284,7 @@ export const TransactionProgressModal: React.FC<TransactionProgressModalProps> =
             {txHash && (
               <div className="bg-slate-700/50 rounded-lg p-4 mb-6">
                 <p className="text-sm text-gray-400 mb-2">Transaction Hash:</p>
-                <p className="text-sm font-mono text-[#43AA0B] break-all mb-3">{txHash}</p>
+                <p className="text-sm font-mono text-[#00d68f] break-all mb-3">{txHash}</p>
                 
                 {explorerUrl && txHash && (() => {
                   const targetUrl = explorerUrl.includes(txHash) ? explorerUrl : `${explorerUrl}/${txHash}`;
@@ -333,7 +333,7 @@ export const TransactionProgressModal: React.FC<TransactionProgressModalProps> =
             {txHash && explorerUrl && (
               <div className="bg-slate-700/50 rounded-lg p-4 mb-6">
                 <p className="text-sm text-gray-400 mb-2">Transaction Hash:</p>
-                <p className="text-sm font-mono text-[#43AA0B] break-all mb-3">{txHash}</p>
+                <p className="text-sm font-mono text-[#00d68f] break-all mb-3">{txHash}</p>
                 {(() => {
                   const targetUrl = explorerUrl.includes(txHash) ? explorerUrl : `${explorerUrl}/${txHash}`;
                   return (

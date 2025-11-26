@@ -22,7 +22,7 @@ export const PrivacyPage = () => {
       <div className="max-w-4xl mx-auto px-2 sm:px-6 lg:px-8 py-6 sm:py-8">
         <div className="mb-6 sm:mb-8">
           <div className="text-center mb-8 sm:mb-12">
-            <Shield className="w-8 h-8 sm:w-16 sm:h-16 text-[#43AA0B] mx-auto mb-4 sm:mb-6" />
+            <Shield className="w-8 h-8 sm:w-16 sm:h-16 text-[#00d68f] mx-auto mb-4 sm:mb-6" />
             <h1 className="text-2xl sm:text-4xl font-bold text-white mb-2 sm:mb-4">
               Privacy Policy
             </h1>

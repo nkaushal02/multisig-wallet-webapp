@@ -95,7 +95,7 @@ export const Button: React.FC<ButtonProps> = ({
     primary: theme.components.button.primary,
     secondary: theme.components.button.secondary,
     danger: theme.components.button.danger,
-    outline: 'bg-transparent border-2 border-[#43AA0B] text-[#43AA0B] hover:bg-[#00ffa3] hover:text-white',
+    outline: 'bg-transparent border-2 border-[#00d68f] text-[#00d68f] hover:bg-[#00ffa3] hover:text-white',
   };
 
   const sizes = {

@@ -373,7 +373,7 @@ To change the entire color scheme, edit CSS variables in `src/styles/common.css`
 
 ```css
 :root {
-  --color-primary: #43AA0B;        /* Main green color */
+  --color-primary: #00d68f;        /* Main green color */
   --color-primary-hover: #378F09;  /* Hover state */
   --color-primary-bg: rgba(67, 170, 11, 0.2);  /* Background */
   /* ... update other colors as needed */
@@ -494,7 +494,7 @@ All styling is centralized in `src/styles/common.css` with CSS variables for eas
 #### Color System
 ```css
 /* Primary Colors */
---color-primary: #43AA0B          /* Main green */
+--color-primary: #00d68f          /* Main green */
 --color-primary-hover: #378F09    /* Hover state */
 --color-primary-bg: rgba(67, 170, 11, 0.2)  /* Background */
 

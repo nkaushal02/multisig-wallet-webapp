@@ -8,7 +8,7 @@ export const LoadingState = ({
   return (
     <div className="flex flex-col items-center justify-center py-12 px-6 text-center">
       <div className="w-24 h-24 bg-slate-700 rounded-full flex items-center justify-center mb-6">
-        <Loader2 className="w-12 h-12 text-[#43AA0B] animate-spin" />
+        <Loader2 className="w-12 h-12 text-[#00d68f] animate-spin" />
       </div>
       
       <h3 className="text-xl font-semibold text-white mb-2">

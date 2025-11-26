@@ -117,7 +117,7 @@ const ProposalItem = ({
       </div>
       
       <div className="flex justify-between items-end">
-        <div className="text-sm text-[#43AA0B]">
+        <div className="text-sm text-[#00d68f]">
           Votes: {voteCount}/{threshold}
         </div>
         

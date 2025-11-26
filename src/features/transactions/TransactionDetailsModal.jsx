@@ -87,7 +87,7 @@ export const TransactionDetailsModal = ({ transaction, isOpen, onClose }) => {
                 {supraScanUrl && (
                   <div className="flex justify-between">
                     <span className="text-slate-400">Explorer:</span>
-                    <a href={supraScanUrl} target="_blank" rel="noopener noreferrer" className="text-[#43AA0B] hover:underline flex items-center gap-2">
+                    <a href={supraScanUrl} target="_blank" rel="noopener noreferrer" className="text-[#00d68f] hover:underline flex items-center gap-2">
                       <ExternalLink className="w-4 h-4" />
                       <span className="text-sm">View on SupraScan</span>
                     </a>

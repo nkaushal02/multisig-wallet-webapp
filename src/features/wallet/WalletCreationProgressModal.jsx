@@ -41,7 +41,7 @@ export const WalletCreationProgressModal = ({
               animationDuration: `${1.5 + Math.random()}s`
             }}
           >
-            <Shield className="w-5 h-5 text-[#43AA0B] opacity-60" />
+            <Shield className="w-5 h-5 text-[#00d68f] opacity-60" />
           </div>
         ))}
 
@@ -49,7 +49,7 @@ export const WalletCreationProgressModal = ({
         {[...Array(12)].map((_, i) => (
           <div
             key={`sparkle-${i}`}
-            className="absolute w-2 h-2 bg-gradient-to-r from-[#43AA0B] to-yellow-400 rounded-full animate-ping"
+            className="absolute w-2 h-2 bg-gradient-to-r from-[#00d68f] to-yellow-400 rounded-full animate-ping"
             style={{
               left: `${Math.random() * 100}%`,
               top: `${Math.random() * 100}%`,
@@ -67,7 +67,7 @@ export const WalletCreationProgressModal = ({
       case 'submitting':
         return (
           <div className="text-center py-4 sm:py-6 lg:py-8">
-            <Loader2 className="w-12 h-12 sm:w-16 sm:h-16 text-[#43AA0B] mx-auto mb-4 animate-spin" />
+            <Loader2 className="w-12 h-12 sm:w-16 sm:h-16 text-[#00d68f] mx-auto mb-4 animate-spin" />
             <h3 className="text-lg sm:text-xl font-bold text-white mb-2">Creating MultiSig Wallet</h3>
             <p className="text-sm sm:text-base text-gray-400 mb-4 px-2">Please confirm the wallet creation in your wallet...</p>
           </div>
@@ -85,7 +85,7 @@ export const WalletCreationProgressModal = ({
                 <div className="bg-slate-700/50 rounded-lg p-3 mb-3">
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-400">Status Check:</span>
-                    <span className="text-[#43AA0B]">{statusInfo.attempt}/{statusInfo.maxAttempts}</span>
+                    <span className="text-[#00d68f]">{statusInfo.attempt}/{statusInfo.maxAttempts}</span>
                   </div>
                   <div className="w-full bg-slate-600 rounded-full h-2 mt-2">
                     <div 
@@ -100,7 +100,7 @@ export const WalletCreationProgressModal = ({
             {txHash && (
               <div className="bg-slate-700/50 rounded-lg p-3 sm:p-4 mb-4">
                 <p className="text-xs sm:text-sm text-gray-400 mb-2">Transaction Hash:</p>
-                <p className="text-xs sm:text-sm font-mono text-[#43AA0B] break-all">{txHash}</p>
+                <p className="text-xs sm:text-sm font-mono text-[#00d68f] break-all">{txHash}</p>
               </div>
             )}
           </div>
@@ -114,7 +114,7 @@ export const WalletCreationProgressModal = ({
             
             <div className="relative z-10">
               <div className="relative mb-4">
-                <Wallet className="w-16 h-16 sm:w-20 sm:h-20 text-[#43AA0B] mx-auto animate-pulse" />
+                <Wallet className="w-16 h-16 sm:w-20 sm:h-20 text-[#00d68f] mx-auto animate-pulse" />
                 <CheckCircle className="w-6 h-6 sm:w-8 sm:h-8 text-green-500 absolute -top-1 -right-1 sm:-top-2 sm:-right-2 animate-bounce" />
               </div>
               
@@ -128,16 +128,16 @@ export const WalletCreationProgressModal = ({
               </p>
 
               {/* Wallet Details */}
-              <div className="bg-gradient-to-r from-[#43AA0B]/10 to-green-500/10 border border-[#43AA0B]/30 rounded-lg p-3 sm:p-4 mb-4 sm:mb-6">
+              <div className="bg-gradient-to-r from-[#00d68f]/10 to-green-500/10 border border-[#00d68f]/30 rounded-lg p-3 sm:p-4 mb-4 sm:mb-6">
                 <div className="flex items-center justify-center gap-2 mb-3">
-                  <Users className="w-4 h-4 sm:w-5 sm:h-5 text-[#43AA0B]" />
+                  <Users className="w-4 h-4 sm:w-5 sm:h-5 text-[#00d68f]" />
                   <span className="text-sm sm:text-base text-white font-medium">MultiSig Wallet Ready</span>
                 </div>
                 
                 {walletAddress && (
                   <div className="mb-3">
                     <p className="text-xs sm:text-sm text-gray-400 mb-1">Wallet Address:</p>
-                    <p className="text-xs sm:text-sm font-mono text-[#43AA0B] break-all">{walletAddress}</p>
+                    <p className="text-xs sm:text-sm font-mono text-[#00d68f] break-all">{walletAddress}</p>
                   </div>
                 )}
 
@@ -153,7 +153,7 @@ export const WalletCreationProgressModal = ({
               {txHash && (
                 <div className="bg-slate-700/50 rounded-lg p-3 sm:p-4 mb-4 sm:mb-6">
                   <p className="text-xs sm:text-sm text-gray-400 mb-2">Creation Transaction:</p>
-                  <p className="text-xs sm:text-sm font-mono text-[#43AA0B] break-all mb-3">{txHash}</p>
+                  <p className="text-xs sm:text-sm font-mono text-[#00d68f] break-all mb-3">{txHash}</p>
                   
                   {explorerUrl && txHash && (
                     <Button 
@@ -201,7 +201,7 @@ export const WalletCreationProgressModal = ({
             {txHash && explorerUrl && (
               <div className="bg-slate-700/50 rounded-lg p-3 sm:p-4 mb-4 sm:mb-6">
                 <p className="text-xs sm:text-sm text-gray-400 mb-2">Transaction Hash:</p>
-                <p className="text-xs sm:text-sm font-mono text-[#43AA0B] break-all mb-3">{txHash}</p>
+                <p className="text-xs sm:text-sm font-mono text-[#00d68f] break-all mb-3">{txHash}</p>
                 
                 <Button 
                   onClick={() => window.open(`${explorerUrl}/${txHash}`, '_blank')}

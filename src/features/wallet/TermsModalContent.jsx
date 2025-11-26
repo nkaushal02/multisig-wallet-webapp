@@ -14,8 +14,8 @@ const Section = ({ title, children }) => (
 export const TermsModalContent = () => (
     <>
       <div className="text-center mb-6 sm:mb-8">
-        <FileText className="w-8 h-8 sm:w-12 sm:h-12 text-[#43AA0B] mx-auto mb-4 sm:mb-6" />
-        <h1 className="text-xl sm:text-2xl font-bold text-white mb-2 sm:mb-4">
+        <FileText className="w-8 h-8 sm:w-12 sm:h-12 text-[#00d68f] mx-auto mb-4 sm:mb-6" />
+        <h1 className="text-3xl sm:text-4xl font-bold text-white mb-4">
           Terms of Service
         </h1>
         <p className="text-sm sm:text-base text-gray-400">

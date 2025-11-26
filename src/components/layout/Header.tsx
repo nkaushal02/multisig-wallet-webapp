@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
-import { Shield, Copy, LogOut, Menu, X, FileText, HelpCircle, Lock, User, Home } from 'lucide-react';
+import { Shield, Copy, LogOut, Menu, X, FileText, HelpCircle, Lock, User, Home, BookOpen } from 'lucide-react';
 import { Button } from '../ui';
 import { WalletConnectModal } from '../../features/wallet/WalletConnectModal';
 import { NetworkSelector } from '../ui/NetworkSelector';
@@ -209,6 +209,7 @@ export const Header: React.FC<HeaderProps> = ({
       category: 'Information',
       items: [
         { icon: FileText, label: 'Features', action: () => handleNavigation('features') },
+        { icon: BookOpen, label: 'Documentation', action: () => handleNavigation('documentation') },
         { icon: Shield, label: 'Security', action: () => handleNavigation('security') },
         { icon: HelpCircle, label: 'FAQ', action: () => handleNavigation('faq') },
         { icon: Lock, label: 'Terms & Conditions', action: () => handleNavigation('terms') },
@@ -220,7 +221,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <>
-      <header role="navigation" className="bg-black/30 backdrop-blur-lg border-b border-white/10 relative">
+  <header role="navigation" className="bg-black/30 backdrop-blur-lg border-b border-white/10 fixed top-0 left-0 w-full z-30 sm:relative sm:static">
         <div className="w-full max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 overflow-x-hidden">
           <div className="flex justify-between items-center h-14 sm:h-16">
             {/* Logo and Brand (desktop only) */}
@@ -339,7 +340,7 @@ export const Header: React.FC<HeaderProps> = ({
                       <div className="space-y-1">
                         {category.items.map((item, itemIndex) => (
                           <button key={itemIndex} onClick={item.action} className="w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-white hover:bg-slate-800 transition text-left">
-                            <item.icon className="w-5 h-5" style={{ color: '#43AA0B' }} />
+                            <item.icon className="w-5 h-5" style={{ color: '#00d68f' }} />
                             <span>{item.label}</span>
                           </button>
                         ))}

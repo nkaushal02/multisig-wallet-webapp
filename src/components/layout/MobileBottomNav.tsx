@@ -24,7 +24,7 @@ export const MobileBottomNav = ({ activeTab, onTabChange, walletConnected }) => 
             onClick={() => onTabChange(tab.id)}
             className={`flex flex-col items-center justify-center p-1 rounded-md transition min-w-0 flex-1 mx-0.5 ${
               activeTab === tab.id
-                ? 'text-[#43AA0B] bg-[#00ffa3]/10'
+                ? 'text-[#00d68f] bg-[#00ffa3]/10'
                 : 'text-gray-400 hover:text-white'
             }`}
           >

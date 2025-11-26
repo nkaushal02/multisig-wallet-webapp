@@ -97,6 +97,10 @@ html, body {
     word-break: break-word;
   }
 
+  #main{
+    margin-top: 50px;
+}
+
   /* Mobile-specific component adjustments */
   .stat-card {
     padding: 0.5rem;
